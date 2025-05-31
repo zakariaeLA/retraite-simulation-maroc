@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, Area, AreaChart } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, Area, AreaChart, Cell } from 'recharts';
 import { SimulationData } from '@/types/simulation';
 
 interface ComparisonChartsProps {
@@ -188,11 +188,11 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) 
                 formatter={(value: any) => [`${value} M DH`, 'Balance']}
                 labelFormatter={(label) => `Année ${label}`}
               />
-              <Bar 
-                dataKey="balance" 
-                fill={(entry: any) => entry.balance >= 0 ? "#10B981" : "#EF4444"}
-                name="Balance annuelle"
-              />
+              <Bar dataKey="balance" name="Balance annuelle">
+                {chartData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.balance >= 0 ? "#10B981" : "#EF4444"} />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </CardContent>
