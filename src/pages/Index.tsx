@@ -1,11 +1,86 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+
+import React, { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Calculator, BarChart3, Settings, TrendingUp } from 'lucide-react';
+import SimulationConfig from '@/components/SimulationConfig';
+import SimulationResults from '@/components/SimulationResults';
+import ComparisonCharts from '@/components/ComparisonCharts';
+import { SimulationData } from '@/types/simulation';
 
 const Index = () => {
+  const [simulationData, setSimulationData] = useState<SimulationData | null>(null);
+  const [isSimulating, setIsSimulating] = useState(false);
+
+  const handleSimulationComplete = (data: SimulationData) => {
+    setSimulationData(data);
+    setIsSimulating(false);
+  };
+
+  const handleSimulationStart = () => {
+    setIsSimulating(true);
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">Welcome to Your Blank App</h1>
-        <p className="text-xl text-gray-600">Start building your amazing project here!</p>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50">
+      <div className="container mx-auto p-6">
+        <div className="mb-8 text-center">
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            Simulation du Système de Retraite Marocain
+          </h1>
+          <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+            Analyse de l'impact de la réforme du système de retraite sur une période de 11 ans (2025-2035)
+          </p>
+        </div>
+
+        <Tabs defaultValue="config" className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-6">
+            <TabsTrigger value="config" className="flex items-center gap-2">
+              <Settings className="w-4 h-4" />
+              Configuration
+            </TabsTrigger>
+            <TabsTrigger value="results" className="flex items-center gap-2">
+              <BarChart3 className="w-4 h-4" />
+              Résultats
+            </TabsTrigger>
+            <TabsTrigger value="comparison" className="flex items-center gap-2">
+              <TrendingUp className="w-4 h-4" />
+              Comparaison
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="config">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calculator className="w-5 h-5" />
+                  Configuration de la Simulation
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <SimulationConfig 
+                  onSimulationStart={handleSimulationStart}
+                  onSimulationComplete={handleSimulationComplete}
+                  isSimulating={isSimulating}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="results">
+            <SimulationResults 
+              data={simulationData}
+              isLoading={isSimulating}
+            />
+          </TabsContent>
+
+          <TabsContent value="comparison">
+            <ComparisonCharts 
+              data={simulationData}
+              isLoading={isSimulating}
+            />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
