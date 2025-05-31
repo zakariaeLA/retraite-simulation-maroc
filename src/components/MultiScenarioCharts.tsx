@@ -47,16 +47,22 @@ const MultiScenarioCharts: React.FC<MultiScenarioChartsProps> = ({ data, isLoadi
     
     data.forEach((scenario, scenarioIndex) => {
       const yearData = scenario.results[yearIndex];
-      dataPoint[`reserve_s${scenarioIndex + 1}`] = yearData.reserve;
-      dataPoint[`employees_s${scenarioIndex + 1}`] = yearData.totalEmployees;
-      dataPoint[`retirees_s${scenarioIndex + 1}`] = yearData.totalRetirees;
-      dataPoint[`contributions_s${scenarioIndex + 1}`] = Math.round(yearData.totalContributions / 1000000);
-      dataPoint[`pensions_s${scenarioIndex + 1}`] = Math.round(yearData.totalPensions / 1000000);
-      dataPoint[`balance_s${scenarioIndex + 1}`] = Math.round((yearData.totalContributions - yearData.totalPensions) / 1000000);
+      if (yearData) {
+        dataPoint[`reserve_s${scenarioIndex + 1}`] = yearData.reserve;
+        dataPoint[`employees_s${scenarioIndex + 1}`] = yearData.totalEmployees;
+        dataPoint[`retirees_s${scenarioIndex + 1}`] = yearData.totalRetirees;
+        dataPoint[`contributions_s${scenarioIndex + 1}`] = Math.round(yearData.totalContributions / 1000000);
+        dataPoint[`pensions_s${scenarioIndex + 1}`] = Math.round(yearData.totalPensions / 1000000);
+        dataPoint[`balance_s${scenarioIndex + 1}`] = Math.round((yearData.totalContributions - yearData.totalPensions) / 1000000);
+      }
     });
     
     return dataPoint;
   });
+
+  console.log('Chart data prepared:', chartData);
+  console.log('Data length:', data.length);
+  console.log('Sample data point:', chartData[0]);
 
   const scenarioColors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444'];
   const scenarioNames = ['Scénario 1', 'Scénario 2', 'Scénario 3', 'Scénario 4'];
@@ -72,6 +78,9 @@ const MultiScenarioCharts: React.FC<MultiScenarioChartsProps> = ({ data, isLoadi
           <p className="text-gray-600">
             Visualisation comparative des 4 scénarios de réforme du système de retraite.
           </p>
+          <div className="mt-4 text-sm text-gray-500">
+            {data.length} scénarios simulés • {chartData.length} années • {data[0]?.multipleSimulations?.length || 0} simulations par scénario
+          </div>
         </CardContent>
       </Card>
 
@@ -115,11 +124,16 @@ const MultiScenarioCharts: React.FC<MultiScenarioChartsProps> = ({ data, isLoadi
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="year" />
               <YAxis label={{ value: 'Nombre d\'employés', angle: -90, position: 'insideLeft' }} />
-              <Tooltip formatter={(value: any) => [value.toLocaleString(), '']} />
+              <Tooltip 
+                formatter={(value: any, name: string) => [
+                  typeof value === 'number' ? value.toLocaleString() : value, 
+                  name
+                ]} 
+              />
               <Legend />
               {scenarioNames.map((name, index) => (
                 <Line 
-                  key={index}
+                  key={`employees-${index}`}
                   type="monotone" 
                   dataKey={`employees_s${index + 1}`}
                   stroke={scenarioColors[index]} 
@@ -144,11 +158,16 @@ const MultiScenarioCharts: React.FC<MultiScenarioChartsProps> = ({ data, isLoadi
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="year" />
               <YAxis label={{ value: 'Nombre de retraités', angle: -90, position: 'insideLeft' }} />
-              <Tooltip formatter={(value: any) => [value.toLocaleString(), '']} />
+              <Tooltip 
+                formatter={(value: any, name: string) => [
+                  typeof value === 'number' ? value.toLocaleString() : value, 
+                  name
+                ]} 
+              />
               <Legend />
               {scenarioNames.map((name, index) => (
                 <Line 
-                  key={index}
+                  key={`retirees-${index}`}
                   type="monotone" 
                   dataKey={`retirees_s${index + 1}`}
                   stroke={scenarioColors[index]} 
