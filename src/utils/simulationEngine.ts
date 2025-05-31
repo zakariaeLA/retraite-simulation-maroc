@@ -1,40 +1,67 @@
 
-import { SimulationConfig, SimulationData, ScenarioResults, Employee, Retiree, YearlyIndicators } from '@/types/simulation';
 import { RandomGenerator } from './randomGenerator';
+import { SimulationConfig, SimulationData, ScenarioResults, YearlyIndicators, Employee, Retiree } from '@/types/simulation';
 import { calculateConfidenceInterval } from './statistics';
 
+interface EmployeData {
+  age: number;
+  salaire: number;
+  annee_travail: number;
+}
+
+interface RetraiteData {
+  age: number;
+  salaire: number;
+  annee_travail: number;
+  pension: number;
+}
+
 export function runSimulation(config: SimulationConfig): SimulationData {
-  const scenarios: ScenarioResults[] = [];
+  const scenarios = [
+    { id: 1, name: "Scénario 1: Départ à 63 ans", ageRetraite: 63, taux: [0.05, 0.06, 0.08, 0.1], coefficient: 2 },
+    { id: 2, name: "Scénario 2: Départ à 65 ans", ageRetraite: 65, taux: [0.05, 0.06, 0.08, 0.1], coefficient: 2 },
+    { id: 3, name: "Scénario 3: Départ à 65 ans + cotisations", ageRetraite: 65, taux: [0.06, 0.08, 0.10, 0.14], coefficient: 2 },
+    { id: 4, name: "Scénario 4: Départ à 65 ans + cotisations + pensions", ageRetraite: 65, taux: [0.06, 0.08, 0.10, 0.14], coefficient: 1.5 }
+  ];
+
+  const allResults: ScenarioResults[] = [];
   const multipleSimulations: { [scenarioId: number]: YearlyIndicators[][] } = {};
-  const statistics: any = {};
+  const statistics: { [scenarioId: number]: any } = {};
 
-  // Run 4 scenarios
-  for (let scenarioId = 1; scenarioId <= 4; scenarioId++) {
-    const scenarioName = getScenarioName(scenarioId);
-    console.log(`Running ${scenarioName}...`);
-
-    // Run multiple simulations for this scenario
-    const allSimulations: YearlyIndicators[][] = [];
+  // Exécuter les simulations pour chaque scénario
+  scenarios.forEach(scenario => {
+    const scenarioSimulations: YearlyIndicators[][] = [];
     
-    for (let simIndex = 0; simIndex < config.numSimulations; simIndex++) {
-      // Calculate seeds for this simulation
-      const seedX = config.seedX + simIndex * 5;
-      const seedY = config.seedY + simIndex * 5;
-      const seedZ = config.seedZ + simIndex * 5;
+    // Exécuter 40 simulations par scénario
+    for (let i = 0; i < config.numSimulations; i++) {
+      // Germes différents pour chaque simulation comme dans le code Python
+      const germes = [
+        config.seedX + i * 5,
+        config.seedY + i * 5,
+        config.seedZ + i * 5
+      ];
       
-      const rng = new RandomGenerator(seedX, seedY, seedZ);
-      const simulationResult = runSingleScenario(scenarioId, rng);
-      allSimulations.push(simulationResult);
+      const rng = new RandomGenerator(germes[0], germes[1], germes[2]);
+      const results = simulerScenario(rng, scenario.ageRetraite, scenario.taux, scenario.coefficient);
+      scenarioSimulations.push(results);
     }
 
-    multipleSimulations[scenarioId] = allSimulations;
+    multipleSimulations[scenario.id] = scenarioSimulations;
 
-    // Calculate statistics for this scenario
-    const means = calculateMeans(allSimulations);
+    // Calculer les moyennes pour ce scénario
+    const means = calculateMeans(scenarioSimulations);
+    allResults.push({
+      scenarioId: scenario.id,
+      name: scenario.name,
+      yearlyData: means
+    });
+
+    // Calculer les intervalles de confiance pour les années clés
     const confidenceIntervals = [2025, 2030, 2035].map(year => {
       const yearIndex = year - 2025;
-      const reserves = allSimulations.map(sim => sim[yearIndex].reserve);
+      const reserves = scenarioSimulations.map(sim => sim[yearIndex].reserve);
       const ci = calculateConfidenceInterval(reserves, 0.95);
+      
       return {
         year,
         reserve: {
@@ -45,276 +72,277 @@ export function runSimulation(config: SimulationConfig): SimulationData {
       };
     });
 
-    statistics[scenarioId] = {
+    statistics[scenario.id] = {
       means,
       confidenceIntervals
     };
-
-    // Use first simulation as representative for scenario display
-    scenarios.push({
-      scenarioId,
-      name: scenarioName,
-      yearlyData: allSimulations[0]
-    });
-  }
+  });
 
   return {
-    scenarios,
+    scenarios: allResults,
     multipleSimulations,
     statistics
   };
 }
 
-function getScenarioName(scenarioId: number): string {
-  switch (scenarioId) {
-    case 1: return 'Scénario 1: Retraite à 63 ans';
-    case 2: return 'Scénario 2: Retraite à 65 ans';
-    case 3: return 'Scénario 3: Retraite à 65 ans + Cotisations';
-    case 4: return 'Scénario 4: Retraite à 65 ans + Cotisations + Pensions';
-    default: return `Scénario ${scenarioId}`;
-  }
-}
-
-function runSingleScenario(scenarioId: number, rng: RandomGenerator): YearlyIndicators[] {
-  // Initialize employees and retirees
-  const employees = generateInitialEmployees(rng);
-  const retirees = generateInitialRetirees(rng);
-  let reserve = 200000000; // 200 Million DH
-
-  const yearlyData: YearlyIndicators[] = [];
-
-  for (let year = 2025; year <= 2035; year++) {
-    // Apply salary increases every 5 years
-    if (year === 2025 || year === 2030 || year === 2035) {
-      employees.forEach(emp => {
-        if (!emp.isRetired) {
-          emp.salary *= 1.05; // 5% increase
-        }
-      });
-    }
-
-    // Process retirements
-    const retirementAge = (scenarioId === 1) ? 63 : 65;
-    const newRetirees = processRetirements(employees, retirees, year, retirementAge, scenarioId);
-
-    // Process new recruitments
-    const newRecruits = processRecruitments(employees, year, rng);
-
-    // Calculate contributions and pensions
-    const totalContributions = calculateContributions(employees, scenarioId);
-    const totalPensions = calculatePensions(retirees);
-
-    // Update reserve
-    reserve = reserve + totalContributions - totalPensions;
-
-    // Record yearly indicators
-    yearlyData.push({
-      year,
-      totalEmployees: employees.filter(e => !e.isRetired).length,
-      totalRetirees: retirees.length,
-      totalContributions,
-      totalPensions,
-      reserve,
-      newRetirees,
-      newRecruits
-    });
-  }
-
-  return yearlyData;
-}
-
-function generateInitialEmployees(rng: RandomGenerator): Employee[] {
-  const employees: Employee[] = [];
+function genererEmployes(n: number, rng: RandomGenerator): EmployeData[] {
+  const agesInterv: [number, number][] = [[53,63], [41,52], [31,40], [21,30]];
+  const agesFreq = [20, 30, 30, 20];
+  const salairesInterv: [number, number][] = [[30000,40000], [20000,30000], [15000,20000], [10000,15000], [7500,10000], [5000,7500], [3000,5000]];
+  const salairesFreq = [5, 5, 10, 20, 20, 20, 20];
+  const agesEmbaucheInterv: [number, number][] = [[21,24], [25,28], [29,32], [33,36], [37,40], [41,45]];
+  const agesEmbaucheFreq = [5, 30, 30, 15, 15, 5];
   
-  // Age distribution: [53-63]: 20%, [41-52]: 30%, [31-40]: 30%, [21-30]: 20%
-  const ageRanges = [
-    { min: 53, max: 63, freq: 0.20 },
-    { min: 41, max: 52, freq: 0.30 },
-    { min: 31, max: 40, freq: 0.30 },
-    { min: 21, max: 30, freq: 0.20 }
-  ];
-
-  // Salary distribution
-  const salaryRanges = [
-    { min: 30000, max: 40000, freq: 0.05 },
-    { min: 20000, max: 30000, freq: 0.05 },
-    { min: 15000, max: 20000, freq: 0.10 },
-    { min: 10000, max: 15000, freq: 0.20 },
-    { min: 7500, max: 10000, freq: 0.20 },
-    { min: 5000, max: 7500, freq: 0.20 },
-    { min: 3000, max: 5000, freq: 0.20 }
-  ];
-
-  for (let i = 0; i < 10000; i++) {
-    const ageRange = selectFromDistribution(ageRanges, rng);
-    const salaryRange = selectFromDistribution(salaryRanges, rng);
+  const employes: EmployeData[] = [];
+  
+  for (let i = 0; i < n; i++) {
+    // Générer l'âge
+    const [ageMin, ageMax] = rng.choisirIntervalle(agesInterv, agesFreq);
+    const age = Math.round(ageMin + (ageMax - ageMin) * rng.random());
     
-    employees.push({
-      id: i,
-      age: Math.floor(rng.random() * (ageRange.max - ageRange.min + 1)) + ageRange.min,
-      salary: Math.floor(rng.random() * (salaryRange.max - salaryRange.min + 1)) + salaryRange.min,
-      startYear: 2025 - (Math.floor(rng.random() * 30) + 10), // Assuming 10-40 years of service
-      isRetired: false
-    });
-  }
-
-  return employees;
-}
-
-function generateInitialRetirees(rng: RandomGenerator): Retiree[] {
-  const retirees: Retiree[] = [];
-  
-  for (let i = 0; i < 1000; i++) {
-    const yearsWorked = Math.floor(rng.random() * 30) + 15; // 15-45 years
-    const lastSalary = Math.floor(rng.random() * 35000) + 5000; // 5000-40000 DH
-    const pension = (yearsWorked * 2 / 100) * lastSalary;
+    // Générer le salaire
+    const [salMin, salMax] = rng.choisirIntervalle(salairesInterv, salairesFreq);
+    const salaire = Math.floor(salMin + (salMax - salMin) * rng.random());
     
-    retirees.push({
-      id: i,
-      pension,
-      retirementAge: 63,
-      yearsWorked
-    });
-  }
-
-  return retirees;
-}
-
-function selectFromDistribution(ranges: any[], rng: RandomGenerator): any {
-  const rand = rng.random();
-  let cumulative = 0;
-  
-  for (const range of ranges) {
-    cumulative += range.freq;
-    if (rand <= cumulative) {
-      return range;
+    // Générer l'âge d'embauche (doit être <= âge actuel)
+    let ageEmbauche = age + 1;
+    while (ageEmbauche > age) {
+      const [aeMin, aeMax] = rng.choisirIntervalle(agesEmbaucheInterv, agesEmbaucheFreq);
+      ageEmbauche = Math.round(aeMin + (aeMax - aeMin) * rng.random());
     }
-  }
-  
-  return ranges[ranges.length - 1];
-}
-
-function processRetirements(employees: Employee[], retirees: Retiree[], currentYear: number, retirementAge: number, scenarioId: number): number {
-  let newRetireesCount = 0;
-  
-  employees.forEach(emp => {
-    if (!emp.isRetired && (currentYear - emp.age + (2025 - currentYear)) >= retirementAge) {
-      emp.isRetired = true;
-      const yearsWorked = currentYear - emp.startYear;
-      
-      // Calculate pension based on scenario
-      let pensionMultiplier = 2.0; // Default 2%
-      if (scenarioId === 4) {
-        pensionMultiplier = 1.5; // Reduced to 1.5% for scenario 4
-      }
-      
-      const pension = (yearsWorked * pensionMultiplier / 100) * emp.salary;
-      
-      retirees.push({
-        id: retirees.length,
-        pension,
-        retirementAge,
-        yearsWorked
-      });
-      
-      newRetireesCount++;
-    }
-  });
-  
-  return newRetireesCount;
-}
-
-function processRecruitments(employees: Employee[], currentYear: number, rng: RandomGenerator): number {
-  // Random number of new recruits between 250 and 400
-  const newRecruitsCount = Math.floor(rng.random() * 151) + 250;
-  
-  // Age distribution for new recruits
-  const ageRanges = [
-    { min: 21, max: 24, freq: 0.05 },
-    { min: 25, max: 28, freq: 0.30 },
-    { min: 29, max: 32, freq: 0.30 },
-    { min: 33, max: 36, freq: 0.15 },
-    { min: 37, max: 40, freq: 0.15 },
-    { min: 41, max: 45, freq: 0.05 }
-  ];
-
-  // Salary distribution for new recruits
-  const salaryRanges = [
-    { min: 24000, max: 32000, freq: 0.05 },
-    { min: 16000, max: 24000, freq: 0.05 },
-    { min: 12000, max: 16000, freq: 0.10 },
-    { min: 8000, max: 12000, freq: 0.20 },
-    { min: 6000, max: 8000, freq: 0.20 },
-    { min: 4000, max: 6000, freq: 0.20 },
-    { min: 3000, max: 4000, freq: 0.20 }
-  ];
-
-  for (let i = 0; i < newRecruitsCount; i++) {
-    const ageRange = selectFromDistribution(ageRanges, rng);
-    const salaryRange = selectFromDistribution(salaryRanges, rng);
     
-    employees.push({
-      id: employees.length,
-      age: Math.floor(rng.random() * (ageRange.max - ageRange.min + 1)) + ageRange.min,
-      salary: Math.floor(rng.random() * (salaryRange.max - salaryRange.min + 1)) + salaryRange.min,
-      startYear: currentYear,
-      isRetired: false
+    const anneeTravail = age - ageEmbauche;
+    
+    employes.push({
+      age,
+      salaire,
+      annee_travail: anneeTravail
     });
   }
   
-  return newRecruitsCount;
+  return employes;
 }
 
-function calculateContributions(employees: Employee[], scenarioId: number): number {
-  let totalContributions = 0;
+function genererRetraites(n: number, rng: RandomGenerator, ageRetraite: number): RetraiteData[] {
+  const salairesInterv: [number, number][] = [[30000,40000], [20000,30000], [15000,20000], [10000,15000], [7500,10000], [5000,7500], [3000,5000]];
+  const salairesFreq = [5, 5, 10, 20, 20, 20, 20];
+  const agesEmbaucheInterv: [number, number][] = [[21,24], [25,28], [29,32], [33,36], [37,40], [41,45]];
+  const agesEmbaucheFreq = [5, 30, 30, 15, 15, 5];
   
-  // Contribution rates based on scenario
-  const getContributionRate = (salary: number): number => {
-    if (scenarioId === 1 || scenarioId === 2) {
-      // Original rates
-      if (salary < 5000) return 0.05;
-      if (salary >= 5000 && salary < 7000) return 0.06;
-      if (salary >= 7000 && salary < 10000) return 0.08;
-      return 0.10;
-    } else {
-      // Increased rates for scenarios 3 and 4
-      if (salary < 5000) return 0.06;
-      if (salary >= 5000 && salary < 7000) return 0.08;
-      if (salary >= 7000 && salary < 10000) return 0.10;
-      return 0.14;
+  const retraites: RetraiteData[] = [];
+  
+  for (let i = 0; i < n; i++) {
+    const age = Math.round(ageRetraite + 1 + 5 * rng.random());
+    
+    // Générer le salaire
+    const [salMin, salMax] = rng.choisirIntervalle(salairesInterv, salairesFreq);
+    const salaire = Math.floor(salMin + (salMax - salMin) * rng.random());
+    
+    // Générer l'âge d'embauche
+    let ageEmbauche = age + 1;
+    while (ageEmbauche > age) {
+      const [aeMin, aeMax] = rng.choisirIntervalle(agesEmbaucheInterv, agesEmbaucheFreq);
+      ageEmbauche = Math.round(aeMin + (aeMax - aeMin) * rng.random());
     }
+    
+    const anneeTravail = ageRetraite - ageEmbauche;
+    const pension = ((anneeTravail * 2) / 100) * salaire;
+    
+    retraites.push({
+      age,
+      salaire,
+      annee_travail: anneeTravail,
+      pension
+    });
+  }
+  
+  return retraites;
+}
+
+function genererNouveauEmploye(rng: RandomGenerator): EmployeData {
+  const agesEmbaucheInterv: [number, number][] = [[21,24], [25,28], [29,32], [33,36], [37,40], [41,45]];
+  const agesEmbaucheFreq = [5, 30, 30, 15, 15, 5];
+  const salairesEmbaucheInterv: [number, number][] = [[24000,32000], [16000,24000], [12000,16000], [8000,12000], [6000,8000], [4000,6000], [3000,4000]];
+  const salairesEmbaucheFreq = [5, 5, 10, 20, 20, 20, 20];
+
+  const [ageMin, ageMax] = rng.choisirIntervalle(agesEmbaucheInterv, agesEmbaucheFreq);
+  const ageEmbauche = Math.round(ageMin + (ageMax - ageMin) * rng.random());
+
+  const [salMin, salMax] = rng.choisirIntervalle(salairesEmbaucheInterv, salairesEmbaucheFreq);
+  const salaire = Math.floor(salMin + (salMax - salMin) * rng.random());
+
+  return {
+    age: ageEmbauche,
+    salaire,
+    annee_travail: 0
   };
+}
 
-  employees.forEach(emp => {
-    if (!emp.isRetired) {
-      const monthlyContribution = emp.salary * getContributionRate(emp.salary);
-      totalContributions += monthlyContribution * 12; // Annual contribution
-    }
-  });
+function calculerCotisation(emp: EmployeData, taux: number[]): number {
+  const salaire = emp.salaire;
+  let t: number;
   
-  return totalContributions;
+  if (salaire < 5000) {
+    t = taux[0];
+  } else if (salaire < 7000) {
+    t = taux[1];
+  } else if (salaire < 10000) {
+    t = taux[2];
+  } else {
+    t = taux[3];
+  }
+  
+  return salaire * t * 12;
 }
 
-function calculatePensions(retirees: Retiree[]): number {
-  return retirees.reduce((total, retiree) => total + (retiree.pension * 12), 0);
+function calculerPension(ret: RetraiteData, coefficient: number): number {
+  return ((ret.annee_travail * coefficient) / 100) * ret.salaire * 12;
 }
 
-function calculateMeans(allSimulations: YearlyIndicators[][]): YearlyIndicators[] {
-  const numYears = allSimulations[0].length;
+function genererNouveauxRecrutes(rng: RandomGenerator): { nouveaux: EmployeData[], count: number } {
+  const n = Math.round(250 + (400 - 250) * rng.random());
+  const nouveaux: EmployeData[] = [];
+  
+  for (let i = 0; i < n; i++) {
+    nouveaux.push(genererNouveauEmploye(rng));
+  }
+  
+  return { nouveaux, count: n };
+}
+
+function simulerScenario(
+  rng: RandomGenerator, 
+  ageRetraite: number, 
+  taux: number[], 
+  coefficientPension: number
+): YearlyIndicators[] {
+  let Reserve = 200000000; // 200 millions DH
+  let TotEmp = 10000;
+  let TotRet = 1000;
+  const resultatsAnnuels: YearlyIndicators[] = [];
+
+  const employes = genererEmployes(10000, rng);
+  const retraites = genererRetraites(1000, rng, ageRetraite);
+
+  let retraitesEnAttente: EmployeData[] = [];
+  let nouveaux: EmployeData[] = [];
+  let NouvRec = 0;
+  let NouvRet = 0;
+
+  for (let annee = 2025; annee <= 2035; annee++) {
+    TotEmp += NouvRec;
+    TotRet += NouvRet;
+    let TotPens = 0;
+    let TotCotis = 0;
+
+    // Ajouter les retraités et nouveaux employés de l'année précédente
+    retraites.push(...retraitesEnAttente.map(emp => ({
+      age: emp.age,
+      salaire: emp.salaire,
+      annee_travail: emp.annee_travail,
+      pension: ((emp.annee_travail * coefficientPension) / 100) * emp.salaire
+    })));
+    employes.push(...nouveaux);
+    retraitesEnAttente = [];
+    nouveaux = [];
+
+    // Mise à jour des salaires (augmentation de 5% tous les 5 ans)
+    if ([2025, 2030, 2035].includes(annee)) {
+      employes.forEach(emp => {
+        emp.salaire *= 1.05;
+      });
+    }
+
+    // Calcul des cotisations
+    TotCotis = employes.reduce((sum, emp) => sum + calculerCotisation(emp, taux), 0);
+
+    // Calcul des pensions
+    TotPens = retraites.reduce((sum, ret) => sum + calculerPension(ret, coefficientPension), 0);
+
+    // Mise à jour de la réserve
+    Reserve += TotCotis - TotPens;
+
+    // Stocker les résultats de l'année
+    const resultatAnnee: YearlyIndicators = {
+      year: annee,
+      totalEmployees: Math.round(TotEmp),
+      totalRetirees: Math.round(TotRet),
+      newRecruits: NouvRec,
+      newRetirees: NouvRet,
+      totalContributions: Math.round(TotCotis),
+      totalPensions: Math.round(TotPens),
+      reserve: Math.round(Reserve / 1000000) // En millions
+    };
+    resultatsAnnuels.push(resultatAnnee);
+
+    // Identifier les nouveaux retraités
+    const aRetraiter = employes.filter(emp => emp.age >= ageRetraite);
+    
+    // Générer les futurs nouveaux recrutés
+    const { nouveaux: nouveauxRecrutes, count } = genererNouveauxRecrutes(rng);
+    nouveaux = nouveauxRecrutes;
+    NouvRec = count;
+
+    // Retirer les employés qui partent à la retraite
+    aRetraiter.forEach(emp => {
+      const index = employes.indexOf(emp);
+      if (index > -1) {
+        employes.splice(index, 1);
+        retraitesEnAttente.push(emp);
+      }
+    });
+    
+    NouvRet = aRetraiter.length;
+
+    // Vieillissement de la population
+    employes.forEach(emp => {
+      emp.age += 1;
+      emp.annee_travail += 1;
+    });
+    
+    retraites.forEach(ret => {
+      ret.age += 1;
+    });
+  }
+
+  return resultatsAnnuels;
+}
+
+function calculateMeans(simulations: YearlyIndicators[][]): YearlyIndicators[] {
+  const numYears = simulations[0].length;
   const means: YearlyIndicators[] = [];
 
   for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
-    const yearData = allSimulations.map(sim => sim[yearIndex]);
-    
+    const year = 2025 + yearIndex;
+    let totalEmployees = 0;
+    let totalRetirees = 0;
+    let newRecruits = 0;
+    let newRetirees = 0;
+    let totalContributions = 0;
+    let totalPensions = 0;
+    let reserve = 0;
+
+    simulations.forEach(sim => {
+      const yearData = sim[yearIndex];
+      totalEmployees += yearData.totalEmployees;
+      totalRetirees += yearData.totalRetirees;
+      newRecruits += yearData.newRecruits;
+      newRetirees += yearData.newRetirees;
+      totalContributions += yearData.totalContributions;
+      totalPensions += yearData.totalPensions;
+      reserve += yearData.reserve;
+    });
+
+    const numSims = simulations.length;
     means.push({
-      year: yearData[0].year,
-      totalEmployees: Math.round(yearData.reduce((sum, d) => sum + d.totalEmployees, 0) / yearData.length),
-      totalRetirees: Math.round(yearData.reduce((sum, d) => sum + d.totalRetirees, 0) / yearData.length),
-      totalContributions: yearData.reduce((sum, d) => sum + d.totalContributions, 0) / yearData.length,
-      totalPensions: yearData.reduce((sum, d) => sum + d.totalPensions, 0) / yearData.length,
-      reserve: yearData.reduce((sum, d) => sum + d.reserve, 0) / yearData.length,
-      newRetirees: Math.round(yearData.reduce((sum, d) => sum + d.newRetirees, 0) / yearData.length),
-      newRecruits: Math.round(yearData.reduce((sum, d) => sum + d.newRecruits, 0) / yearData.length)
+      year,
+      totalEmployees: Math.round(totalEmployees / numSims),
+      totalRetirees: Math.round(totalRetirees / numSims),
+      newRecruits: Math.round(newRecruits / numSims),
+      newRetirees: Math.round(newRetirees / numSims),
+      totalContributions: Math.round(totalContributions / numSims),
+      totalPensions: Math.round(totalPensions / numSims),
+      reserve: Math.round(reserve / numSims)
     });
   }
 
