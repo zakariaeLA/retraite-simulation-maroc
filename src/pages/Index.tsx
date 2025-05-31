@@ -6,6 +6,9 @@ import { Calculator, BarChart3, Settings, TrendingUp } from 'lucide-react';
 import SimulationConfig from '@/components/SimulationConfig';
 import SimulationResults from '@/components/SimulationResults';
 import ComparisonCharts from '@/components/ComparisonCharts';
+import MultiScenarioSimulation from '@/components/MultiScenarioSimulation';
+import MultiScenarioComparison from '@/components/MultiScenarioComparison';
+import MultiScenarioCharts from '@/components/MultiScenarioCharts';
 import { SimulationData } from '@/types/simulation';
 
 const Index = () => {
