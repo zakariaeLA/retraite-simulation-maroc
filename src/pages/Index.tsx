@@ -10,7 +10,9 @@ import { SimulationData } from '@/types/simulation';
 
 const Index = () => {
   const [simulationData, setSimulationData] = useState<SimulationData | null>(null);
+  const [multiScenarioData, setMultiScenarioData] = useState<SimulationData[] | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
+  const [isMultiSimulating, setIsMultiSimulating] = useState(false);
 
   const handleSimulationComplete = (data: SimulationData) => {
     setSimulationData(data);
@@ -19,6 +21,15 @@ const Index = () => {
 
   const handleSimulationStart = () => {
     setIsSimulating(true);
+  };
+
+  const handleMultiScenarioComplete = (data: SimulationData[]) => {
+    setMultiScenarioData(data);
+    setIsMultiSimulating(false);
+  };
+
+  const handleMultiScenarioStart = () => {
+    setIsMultiSimulating(true);
   };
 
   return (
@@ -34,7 +45,7 @@ const Index = () => {
         </div>
 
         <Tabs defaultValue="config" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-6">
+          <TabsList className="grid w-full grid-cols-5 mb-6">
             <TabsTrigger value="config" className="flex items-center gap-2">
               <Settings className="w-4 h-4" />
               Configuration
@@ -45,7 +56,15 @@ const Index = () => {
             </TabsTrigger>
             <TabsTrigger value="comparison" className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4" />
-              Comparaison
+              Graphiques
+            </TabsTrigger>
+            <TabsTrigger value="multi-config" className="flex items-center gap-2">
+              <Calculator className="w-4 h-4" />
+              Multi-Scénarios
+            </TabsTrigger>
+            <TabsTrigger value="multi-analysis" className="flex items-center gap-2">
+              <BarChart3 className="w-4 h-4" />
+              Analyse Comparative
             </TabsTrigger>
           </TabsList>
 
@@ -79,6 +98,37 @@ const Index = () => {
               data={simulationData}
               isLoading={isSimulating}
             />
+          </TabsContent>
+
+          <TabsContent value="multi-config">
+            <MultiScenarioSimulation
+              onSimulationStart={handleMultiScenarioStart}
+              onSimulationComplete={handleMultiScenarioComplete}
+              isSimulating={isMultiSimulating}
+            />
+          </TabsContent>
+
+          <TabsContent value="multi-analysis">
+            <Tabs defaultValue="tables" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-6">
+                <TabsTrigger value="tables">Tableaux Comparatifs</TabsTrigger>
+                <TabsTrigger value="charts">Graphiques Croisés</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="tables">
+                <MultiScenarioComparison
+                  data={multiScenarioData}
+                  isLoading={isMultiSimulating}
+                />
+              </TabsContent>
+              
+              <TabsContent value="charts">
+                <MultiScenarioCharts
+                  data={multiScenarioData}
+                  isLoading={isMultiSimulating}
+                />
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         </Tabs>
       </div>
