@@ -1,6 +1,5 @@
-
 import { RandomGenerator } from './randomGenerator';
-import { SimulationConfig, SimulationData, ScenarioResults, YearlyIndicators, Employee, Retiree } from '@/types/simulation';
+import { SimulationConfig, SimulationData, ScenarioConfig, YearlyIndicators } from '@/types/simulation';
 import { calculateConfidenceInterval } from './statistics';
 
 interface EmployeData {
@@ -16,72 +15,66 @@ interface RetraiteData {
   pension: number;
 }
 
+const SCENARIOS: ScenarioConfig[] = [
+  { id: 1, name: "Scénario 1: Départ à 63 ans", ageRetraite: 63, taux: [0.05, 0.06, 0.08, 0.1], coefficient: 2 },
+  { id: 2, name: "Scénario 2: Départ à 65 ans", ageRetraite: 65, taux: [0.05, 0.06, 0.08, 0.1], coefficient: 2 },
+  { id: 3, name: "Scénario 3: Départ à 65 ans + cotisations", ageRetraite: 65, taux: [0.06, 0.08, 0.10, 0.14], coefficient: 2 },
+  { id: 4, name: "Scénario 4: Départ à 65 ans + cotisations + pensions", ageRetraite: 65, taux: [0.06, 0.08, 0.10, 0.14], coefficient: 1.5 }
+];
+
+export function getScenarios(): ScenarioConfig[] {
+  return SCENARIOS;
+}
+
 export function runSimulation(config: SimulationConfig): SimulationData {
-  const scenarios = [
-    { id: 1, name: "Scénario 1: Départ à 63 ans", ageRetraite: 63, taux: [0.05, 0.06, 0.08, 0.1], coefficient: 2 },
-    { id: 2, name: "Scénario 2: Départ à 65 ans", ageRetraite: 65, taux: [0.05, 0.06, 0.08, 0.1], coefficient: 2 },
-    { id: 3, name: "Scénario 3: Départ à 65 ans + cotisations", ageRetraite: 65, taux: [0.06, 0.08, 0.10, 0.14], coefficient: 2 },
-    { id: 4, name: "Scénario 4: Départ à 65 ans + cotisations + pensions", ageRetraite: 65, taux: [0.06, 0.08, 0.10, 0.14], coefficient: 1.5 }
-  ];
+  const scenario = SCENARIOS.find(s => s.id === config.selectedScenario);
+  if (!scenario) {
+    throw new Error(`Scénario ${config.selectedScenario} non trouvé`);
+  }
 
-  const allResults: ScenarioResults[] = [];
-  const multipleSimulations: { [scenarioId: number]: YearlyIndicators[][] } = {};
-  const statistics: { [scenarioId: number]: any } = {};
-
-  // Exécuter les simulations pour chaque scénario
-  scenarios.forEach(scenario => {
-    const scenarioSimulations: YearlyIndicators[][] = [];
+  const allResults: YearlyIndicators[][] = [];
+  
+  // Exécuter les simulations pour le scénario sélectionné
+  for (let i = 0; i < config.numSimulations; i++) {
+    // Germes différents pour chaque simulation comme dans le code Python
+    const germes = [
+      config.seedX + i * 5,
+      config.seedY + i * 5,
+      config.seedZ + i * 5
+    ];
     
-    // Exécuter 40 simulations par scénario
-    for (let i = 0; i < config.numSimulations; i++) {
-      // Germes différents pour chaque simulation comme dans le code Python
-      const germes = [
-        config.seedX + i * 5,
-        config.seedY + i * 5,
-        config.seedZ + i * 5
-      ];
-      
-      const rng = new RandomGenerator(germes[0], germes[1], germes[2]);
-      const results = simulerScenario(rng, scenario.ageRetraite, scenario.taux, scenario.coefficient);
-      scenarioSimulations.push(results);
-    }
+    const rng = new RandomGenerator(germes[0], germes[1], germes[2]);
+    const results = simulerScenario(rng, scenario.ageRetraite, scenario.taux, scenario.coefficient);
+    allResults.push(results);
+  }
 
-    multipleSimulations[scenario.id] = scenarioSimulations;
+  // Calculer les moyennes
+  const means = calculateMeans(allResults);
 
-    // Calculer les moyennes pour ce scénario
-    const means = calculateMeans(scenarioSimulations);
-    allResults.push({
-      scenarioId: scenario.id,
-      name: scenario.name,
-      yearlyData: means
-    });
-
-    // Calculer les intervalles de confiance pour les années clés
-    const confidenceIntervals = [2025, 2030, 2035].map(year => {
-      const yearIndex = year - 2025;
-      const reserves = scenarioSimulations.map(sim => sim[yearIndex].reserve);
-      const ci = calculateConfidenceInterval(reserves, 0.95);
-      
-      return {
-        year,
-        reserve: {
-          lower: ci.lower,
-          upper: ci.upper,
-          mean: ci.mean
-        }
-      };
-    });
-
-    statistics[scenario.id] = {
-      means,
-      confidenceIntervals
+  // Calculer les intervalles de confiance pour les années clés
+  const confidenceIntervals = [2025, 2030, 2035].map(year => {
+    const yearIndex = year - 2025;
+    const reserves = allResults.map(sim => sim[yearIndex].reserve);
+    const ci = calculateConfidenceInterval(reserves, 0.95);
+    
+    return {
+      year,
+      reserve: {
+        lower: ci.lower,
+        upper: ci.upper,
+        mean: ci.mean
+      }
     };
   });
 
   return {
-    scenarios: allResults,
-    multipleSimulations,
-    statistics
+    scenario,
+    results: means,
+    multipleSimulations: allResults,
+    statistics: {
+      means,
+      confidenceIntervals
+    }
   };
 }
 

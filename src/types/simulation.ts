@@ -25,10 +25,12 @@ export interface YearlyIndicators {
   newRecruits: number;
 }
 
-export interface ScenarioResults {
-  scenarioId: number;
+export interface ScenarioConfig {
+  id: number;
   name: string;
-  yearlyData: YearlyIndicators[];
+  ageRetraite: number;
+  taux: number[];
+  coefficient: number;
 }
 
 export interface SimulationConfig {
@@ -36,24 +38,22 @@ export interface SimulationConfig {
   seedX: number;
   seedY: number;
   seedZ: number;
+  selectedScenario: number;
 }
 
 export interface SimulationData {
-  scenarios: ScenarioResults[];
-  multipleSimulations: {
-    [scenarioId: number]: YearlyIndicators[][];
-  };
+  scenario: ScenarioConfig;
+  results: YearlyIndicators[];
+  multipleSimulations: YearlyIndicators[][];
   statistics: {
-    [scenarioId: number]: {
-      means: YearlyIndicators[];
-      confidenceIntervals: {
-        year: number;
-        reserve: {
-          lower: number;
-          upper: number;
-          mean: number;
-        };
-      }[];
-    };
+    means: YearlyIndicators[];
+    confidenceIntervals: {
+      year: number;
+      reserve: {
+        lower: number;
+        upper: number;
+        mean: number;
+      };
+    }[];
   };
 }

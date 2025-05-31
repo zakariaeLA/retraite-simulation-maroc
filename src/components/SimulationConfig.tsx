@@ -5,8 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Play, Loader2 } from 'lucide-react';
-import { runSimulation } from '@/utils/simulationEngine';
+import { runSimulation, getScenarios } from '@/utils/simulationEngine';
 import { SimulationConfig as Config, SimulationData } from '@/types/simulation';
 import { useToast } from '@/hooks/use-toast';
 
@@ -25,10 +26,12 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
     numSimulations: 40,
     seedX: 12345,
     seedY: 67890,
-    seedZ: 54321
+    seedZ: 54321,
+    selectedScenario: 1
   });
 
   const { toast } = useToast();
+  const scenarios = getScenarios();
 
   const handleConfigChange = (field: keyof Config, value: number) => {
     setConfig(prev => ({
@@ -37,12 +40,20 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
     }));
   };
 
+  const handleScenarioChange = (scenarioId: string) => {
+    setConfig(prev => ({
+      ...prev,
+      selectedScenario: parseInt(scenarioId)
+    }));
+  };
+
   const handleRunSimulation = async () => {
     try {
       onSimulationStart();
+      const selectedScenario = scenarios.find(s => s.id === config.selectedScenario);
       toast({
         title: "Simulation démarrée",
-        description: "La simulation est en cours d'exécution...",
+        description: `${selectedScenario?.name} - ${config.numSimulations} simulations en cours...`,
       });
 
       // Simulate processing time
@@ -65,8 +76,39 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
     }
   };
 
+  const selectedScenario = scenarios.find(s => s.id === config.selectedScenario);
+
   return (
     <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Sélection du Scénario</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <RadioGroup 
+            value={config.selectedScenario.toString()} 
+            onValueChange={handleScenarioChange}
+            className="space-y-4"
+          >
+            {scenarios.map(scenario => (
+              <div key={scenario.id} className="flex items-start space-x-3 p-4 rounded-lg border border-gray-200 hover:bg-gray-50">
+                <RadioGroupItem value={scenario.id.toString()} id={`scenario-${scenario.id}`} className="mt-1" />
+                <div className="flex-1">
+                  <Label htmlFor={`scenario-${scenario.id}`} className="font-medium cursor-pointer">
+                    {scenario.name}
+                  </Label>
+                  <div className="mt-2 text-sm text-gray-600">
+                    <div>• Âge de retraite : {scenario.ageRetraite} ans</div>
+                    <div>• Taux de cotisation : {scenario.taux.map(t => `${(t*100).toFixed(0)}%`).join(', ')}</div>
+                    <div>• Coefficient pension : {scenario.coefficient}</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </RadioGroup>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>Paramètres de Simulation</CardTitle>
@@ -129,27 +171,29 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Scénarios à Simuler</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <div className="p-3 bg-blue-50 rounded-lg">
-              <strong>Scénario 1:</strong> Départ en retraite à 63 ans (situation actuelle)
+      {selectedScenario && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Scénario Sélectionné</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="p-4 bg-blue-50 rounded-lg">
+              <h3 className="font-semibold text-blue-900">{selectedScenario.name}</h3>
+              <div className="mt-2 space-y-1 text-sm text-blue-800">
+                <div>• Âge de départ en retraite : <strong>{selectedScenario.ageRetraite} ans</strong></div>
+                <div>• Taux de cotisation par tranche de salaire :</div>
+                <div className="ml-4 grid grid-cols-2 gap-2 text-xs">
+                  <div>&lt; 5.000 DH : {(selectedScenario.taux[0]*100).toFixed(0)}%</div>
+                  <div>5.000-7.000 DH : {(selectedScenario.taux[1]*100).toFixed(0)}%</div>
+                  <div>7.000-10.000 DH : {(selectedScenario.taux[2]*100).toFixed(0)}%</div>
+                  <div>&gt; 10.000 DH : {(selectedScenario.taux[3]*100).toFixed(0)}%</div>
+                </div>
+                <div>• Coefficient de calcul des pensions : <strong>{selectedScenario.coefficient}%</strong></div>
+              </div>
             </div>
-            <div className="p-3 bg-green-50 rounded-lg">
-              <strong>Scénario 2:</strong> Départ en retraite à 65 ans
-            </div>
-            <div className="p-3 bg-yellow-50 rounded-lg">
-              <strong>Scénario 3:</strong> Départ à 65 ans + augmentation des cotisations
-            </div>
-            <div className="p-3 bg-purple-50 rounded-lg">
-              <strong>Scénario 4:</strong> Départ à 65 ans + augmentation cotisations + réduction pensions
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       <Button 
         onClick={handleRunSimulation}
@@ -165,7 +209,7 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
         ) : (
           <>
             <Play className="w-5 h-5 mr-2" />
-            Lancer la Simulation
+            Lancer la Simulation ({selectedScenario?.name})
           </>
         )}
       </Button>

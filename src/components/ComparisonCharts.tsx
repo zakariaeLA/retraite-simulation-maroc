@@ -1,10 +1,8 @@
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
-import { Loader2, BarChart3, TrendingUp, AlertTriangle } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, Area, AreaChart } from 'recharts';
 import { SimulationData } from '@/types/simulation';
-import { formatCurrency } from '@/utils/formatters';
 
 interface ComparisonChartsProps {
   data: SimulationData | null;
@@ -14,242 +12,209 @@ interface ComparisonChartsProps {
 const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) => {
   if (isLoading) {
     return (
-      <Card>
-        <CardContent className="flex items-center justify-center p-12">
-          <div className="text-center">
-            <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
-            <p className="text-lg">Génération des graphiques...</p>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <Card>
+          <CardContent className="flex items-center justify-center py-12">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Génération des graphiques...</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   if (!data) {
     return (
       <Card>
-        <CardContent className="text-center p-12">
-          <p className="text-lg text-gray-500">Aucune donnée à afficher</p>
-          <p className="text-sm text-gray-400">Lancez d'abord une simulation</p>
+        <CardContent className="flex items-center justify-center py-12">
+          <div className="text-center">
+            <h3 className="text-lg font-semibold text-gray-900">Aucune donnée à afficher</h3>
+            <p className="text-gray-600 mt-2">
+              Lancez une simulation pour voir les graphiques de comparaison.
+            </p>
+          </div>
         </CardContent>
       </Card>
     );
   }
 
-  // Prepare data for comparison charts
-  const reserveComparisonData = data.scenarios[0].yearlyData.map((_, index) => {
-    const yearData: any = {
-      year: data.scenarios[0].yearlyData[index].year
+  // Préparer les données pour les graphiques
+  const chartData = data.results.map(year => ({
+    year: year.year.toString(),
+    reserve: year.reserve,
+    employees: year.totalEmployees,
+    retirees: year.totalRetirees,
+    contributions: Math.round(year.totalContributions / 1000000), // En millions
+    pensions: Math.round(year.totalPensions / 1000000), // En millions
+    newRecruits: year.newRecruits,
+    newRetirees: year.newRetirees,
+    balance: Math.round((year.totalContributions - year.totalPensions) / 1000000)
+  }));
+
+  // Données pour la variabilité (quelques simulations individuelles)
+  const variabilityData = data.results.map((_, yearIndex) => {
+    const yearReserves = data.multipleSimulations.slice(0, 10).map(sim => sim[yearIndex].reserve);
+    return {
+      year: (2025 + yearIndex).toString(),
+      min: Math.min(...yearReserves),
+      max: Math.max(...yearReserves),
+      mean: data.results[yearIndex].reserve,
     };
-    
-    data.scenarios.forEach((scenario) => {
-      yearData[`scenario${scenario.scenarioId}`] = scenario.yearlyData[index].reserve;
-    });
-    
-    return yearData;
   });
-
-  const employeesComparisonData = data.scenarios[0].yearlyData.map((_, index) => {
-    const yearData: any = {
-      year: data.scenarios[0].yearlyData[index].year
-    };
-    
-    data.scenarios.forEach((scenario) => {
-      yearData[`scenario${scenario.scenarioId}`] = scenario.yearlyData[index].totalEmployees;
-    });
-    
-    return yearData;
-  });
-
-  const retireesComparisonData = data.scenarios[0].yearlyData.map((_, index) => {
-    const yearData: any = {
-      year: data.scenarios[0].yearlyData[index].year
-    };
-    
-    data.scenarios.forEach((scenario) => {
-      yearData[`scenario${scenario.scenarioId}`] = scenario.yearlyData[index].totalRetirees;
-    });
-    
-    return yearData;
-  });
-
-  // Confidence intervals data for 2025, 2030, 2035
-  const confidenceData = [2025, 2030, 2035].map(year => {
-    const yearData: any = { year };
-    Object.entries(data.statistics).forEach(([scenarioId, stats]) => {
-      const ci = stats.confidenceIntervals.find(c => c.year === year);
-      if (ci) {
-        yearData[`scenario${scenarioId}_mean`] = ci.reserve.mean;
-        yearData[`scenario${scenarioId}_lower`] = ci.reserve.lower;
-        yearData[`scenario${scenarioId}_upper`] = ci.reserve.upper;
-      }
-    });
-    return yearData;
-  });
-
-  const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
-  const scenarioNames = ['Scénario 1', 'Scénario 2', 'Scénario 3', 'Scénario 4'];
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5" />
-              Évolution de la Réserve par Scénario
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={reserveComparisonData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis tickFormatter={(value) => `${(value / 1000).toFixed(0)}M`} />
-                <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                <Legend />
-                {data.scenarios.map((scenario, index) => (
-                  <Line
-                    key={scenario.scenarioId}
-                    type="monotone"
-                    dataKey={`scenario${scenario.scenarioId}`}
-                    stroke={colors[index]}
-                    strokeWidth={2}
-                    name={scenarioNames[index]}
-                  />
-                ))}
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5" />
-              Nombre d'Employés par Scénario
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={employeesComparisonData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                {data.scenarios.map((scenario, index) => (
-                  <Line
-                    key={scenario.scenarioId}
-                    type="monotone"
-                    dataKey={`scenario${scenario.scenarioId}`}
-                    stroke={colors[index]}
-                    strokeWidth={2}
-                    name={scenarioNames[index]}
-                  />
-                ))}
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5" />
-              Nombre de Retraités par Scénario
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={retireesComparisonData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                {data.scenarios.map((scenario, index) => (
-                  <Line
-                    key={scenario.scenarioId}
-                    type="monotone"
-                    dataKey={`scenario${scenario.scenarioId}`}
-                    stroke={colors[index]}
-                    strokeWidth={2}
-                    name={scenarioNames[index]}
-                  />
-                ))}
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5" />
-              Intervalles de Confiance - Réserve (95%)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={confidenceData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis tickFormatter={(value) => `${(value / 1000).toFixed(0)}M`} />
-                <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                <Legend />
-                {data.scenarios.map((scenario, index) => (
-                  <Bar
-                    key={scenario.scenarioId}
-                    dataKey={`scenario${scenario.scenarioId}_mean`}
-                    fill={colors[index]}
-                    name={scenarioNames[index]}
-                  />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-
+      {/* En-tête */}
       <Card>
         <CardHeader>
-          <CardTitle>Analyse Comparative des Scénarios</CardTitle>
+          <CardTitle>Analyse Graphique - {data.scenario.name}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {data.scenarios.map((scenario, index) => {
-                const lastYear = scenario.yearlyData[scenario.yearlyData.length - 1];
-                const firstYear = scenario.yearlyData[0];
-                const reserveChange = lastYear.reserve - firstYear.reserve;
-                
-                return (
-                  <div key={scenario.scenarioId} className="p-4 border rounded-lg">
-                    <h4 className="font-medium text-sm mb-2" style={{ color: colors[index] }}>
-                      {scenarioNames[index]}
-                    </h4>
-                    <div className="space-y-1 text-xs">
-                      <div>Réserve 2035: {formatCurrency(lastYear.reserve)}</div>
-                      <div>Variation: {formatCurrency(reserveChange)}</div>
-                      <div>Employés: {lastYear.totalEmployees.toLocaleString()}</div>
-                      <div>Retraités: {lastYear.totalRetirees.toLocaleString()}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            
-            <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-              <h4 className="font-medium mb-2">Observations Clés:</h4>
-              <ul className="text-sm space-y-1">
-                <li>• Le scénario 1 (retraite à 63 ans) montre une dégradation rapide de la réserve</li>
-                <li>• Le scénario 2 (retraite à 65 ans) améliore la situation mais reste préoccupant</li>
-                <li>• Le scénario 3 (+ augmentation cotisations) stabilise mieux le système</li>
-                <li>• Le scénario 4 (+ réduction pensions) offre la meilleure viabilité à long terme</li>
-              </ul>
-            </div>
-          </div>
+          <p className="text-gray-600">
+            Visualisation des résultats moyens sur {data.multipleSimulations.length} simulations pour la période 2025-2035
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Évolution de la réserve */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Évolution de la Réserve de la Caisse</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={400}>
+            <AreaChart data={variabilityData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="year" />
+              <YAxis label={{ value: 'Réserve (M DH)', angle: -90, position: 'insideLeft' }} />
+              <Tooltip 
+                formatter={(value: any, name: string) => [
+                  `${value} M DH`, 
+                  name === 'min' ? 'Minimum' : name === 'max' ? 'Maximum' : 'Moyenne'
+                ]}
+              />
+              <Legend />
+              <Area 
+                type="monotone" 
+                dataKey="max" 
+                stackId="1" 
+                stroke="#3B82F6" 
+                fill="#3B82F6" 
+                fillOpacity={0.1}
+                name="Zone de variabilité"
+              />
+              <Area 
+                type="monotone" 
+                dataKey="min" 
+                stackId="1" 
+                stroke="#3B82F6" 
+                fill="#ffffff" 
+                fillOpacity={1}
+              />
+              <Line type="monotone" dataKey="mean" stroke="#1E40AF" strokeWidth={3} dot={{ r: 4 }} name="Moyenne" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Population active vs retraités */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Évolution de la Population</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={400}>
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="year" />
+              <YAxis label={{ value: 'Nombre de personnes', angle: -90, position: 'insideLeft' }} />
+              <Tooltip formatter={(value: any) => [value.toLocaleString(), '']} />
+              <Legend />
+              <Line 
+                type="monotone" 
+                dataKey="employees" 
+                stroke="#10B981" 
+                strokeWidth={2} 
+                dot={{ r: 4 }}
+                name="Employés actifs"
+              />
+              <Line 
+                type="monotone" 
+                dataKey="retirees" 
+                stroke="#F59E0B" 
+                strokeWidth={2} 
+                dot={{ r: 4 }}
+                name="Retraités"
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Cotisations vs Pensions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Cotisations vs Pensions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={400}>
+            <BarChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="year" />
+              <YAxis label={{ value: 'Montant (M DH)', angle: -90, position: 'insideLeft' }} />
+              <Tooltip formatter={(value: any) => [`${value} M DH`, '']} />
+              <Legend />
+              <Bar dataKey="contributions" fill="#3B82F6" name="Cotisations" />
+              <Bar dataKey="pensions" fill="#EF4444" name="Pensions" />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Balance annuelle */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Balance Annuelle (Cotisations - Pensions)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={400}>
+            <BarChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="year" />
+              <YAxis label={{ value: 'Balance (M DH)', angle: -90, position: 'insideLeft' }} />
+              <Tooltip 
+                formatter={(value: any) => [`${value} M DH`, 'Balance']}
+                labelFormatter={(label) => `Année ${label}`}
+              />
+              <Bar 
+                dataKey="balance" 
+                fill={(entry: any) => entry.balance >= 0 ? "#10B981" : "#EF4444"}
+                name="Balance annuelle"
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Flux entrants vs sortants */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Flux de Personnel (Nouveaux Recrutés vs Nouveaux Retraités)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={400}>
+            <BarChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="year" />
+              <YAxis label={{ value: 'Nombre de personnes', angle: -90, position: 'insideLeft' }} />
+              <Tooltip formatter={(value: any) => [value.toLocaleString(), '']} />
+              <Legend />
+              <Bar dataKey="newRecruits" fill="#8B5CF6" name="Nouveaux Recrutés" />
+              <Bar dataKey="newRetirees" fill="#F97316" name="Nouveaux Retraités" />
+            </BarChart>
+          </ResponsiveContainer>
         </CardContent>
       </Card>
     </div>
