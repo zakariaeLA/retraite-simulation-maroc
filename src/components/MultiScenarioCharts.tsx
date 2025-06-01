@@ -63,6 +63,7 @@ const MultiScenarioCharts: React.FC<MultiScenarioChartsProps> = ({ data, isLoadi
   console.log('Chart data prepared:', chartData);
   console.log('Data length:', data.length);
   console.log('Sample data point:', chartData[0]);
+  console.log('hnaa:   ',chartData.map(d => [d.employees_s1, d.employees_s2, d.employees_s3, d.employees_s4]));
 
   const scenarioColors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444'];
   const scenarioNames = ['Scénario 1', 'Scénario 2', 'Scénario 3', 'Scénario 4'];

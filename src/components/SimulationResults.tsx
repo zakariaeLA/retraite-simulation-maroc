@@ -1,16 +1,27 @@
-import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { SimulationData } from '@/types/simulation';
-import { calculateConfidenceInterval } from '@/utils/statistics';
+import React, { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { SimulationData } from "@/types/simulation";
+import { calculateConfidenceInterval } from "@/utils/statistics";
 
 interface SimulationResultsProps {
   data: SimulationData | null;
   isLoading: boolean;
 }
 
-const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }) => {
+const LINES_PER_PAGE = 40;
+const SimulationResults: React.FC<SimulationResultsProps> = ({
+  data,
+  isLoading,
+}) => {
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -31,7 +42,9 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
       <Card>
         <CardContent className="flex items-center justify-center py-12">
           <div className="text-center">
-            <h3 className="text-lg font-semibold text-gray-900">Aucune simulation disponible</h3>
+            <h3 className="text-lg font-semibold text-gray-900">
+              Aucune simulation disponible
+            </h3>
             <p className="text-gray-600 mt-2">
               Configurez et lancez une simulation pour voir les résultats.
             </p>
@@ -41,7 +54,9 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
     );
   }
 
-  const years = [2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035];
+  const years = [
+    2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035,
+  ];
   const keyYears = [2025, 2030, 2035];
   const isSingleSimulation = data.multipleSimulations.length === 1;
 
@@ -49,7 +64,9 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
   const renderSingleSimulationTable = () => (
     <Card>
       <CardHeader>
-        <CardTitle>Évolution des 7 Indicateurs - Simulation Unique (2025-2035)</CardTitle>
+        <CardTitle>
+          Évolution des 7 Indicateurs - Simulation Unique (2025-2035)
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
@@ -68,15 +85,34 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
             </TableHeader>
             <TableBody>
               {data.multipleSimulations[0].map((yearData, index) => (
-                <TableRow key={yearData.year} className={keyYears.includes(yearData.year) ? "bg-blue-50" : ""}>
+                <TableRow
+                  key={yearData.year}
+                  className={
+                    keyYears.includes(yearData.year) ? "bg-blue-50" : ""
+                  }
+                >
                   <TableCell className="font-medium">{yearData.year}</TableCell>
-                  <TableCell className="text-right">{yearData.totalEmployees.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{yearData.totalRetirees.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{yearData.newRecruits.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{yearData.newRetirees.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{yearData.totalContributions.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{yearData.totalPensions.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{yearData.reserve.toFixed(1)}</TableCell>
+                  <TableCell className="text-right">
+                    {yearData.totalEmployees.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {yearData.totalRetirees.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {yearData.newRecruits.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {yearData.newRetirees.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {yearData.totalContributions.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {yearData.totalPensions.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {yearData.reserve.toFixed(1)}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -87,13 +123,24 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
   );
 
   // Tableau détaillé pour une année spécifique avec toutes les simulations
+
   const renderDetailedYearTable = (year: number) => {
+    const [currentPage, setCurrentPage] = useState(0);
     const yearIndex = year - 2025;
-    
+
+    const totalSimulations = data.multipleSimulations.length;
+    const totalPages = Math.ceil(totalSimulations / LINES_PER_PAGE);
+
+    const start = currentPage * LINES_PER_PAGE;
+    const end = start + LINES_PER_PAGE;
+    const currentSimulations = data.multipleSimulations.slice(start, end);
+
     return (
       <Card key={year}>
         <CardHeader>
-          <CardTitle>Résultats Détaillés - Année {year} (40 Simulations)</CardTitle>
+          <CardTitle>
+            Résultats Détaillés - Année {year} ({totalSimulations} simulations)
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -101,40 +148,109 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
               <TableHeader>
                 <TableRow>
                   <TableHead>Simulation</TableHead>
-                  <TableHead className="text-right">Employés</TableHead>
-                  <TableHead className="text-right">Retraités</TableHead>
-                  <TableHead className="text-right">Nouveaux Recrutés</TableHead>
-                  <TableHead className="text-right">Nouveaux Retraités</TableHead>
-                  <TableHead className="text-right">Cotisations (DH)</TableHead>
-                  <TableHead className="text-right">Pensions (DH)</TableHead>
+                  <TableHead className="text-right">TotEmp</TableHead>
+                  <TableHead className="text-right">TotRet</TableHead>
+                  <TableHead className="text-right">NouvRec</TableHead>
+                  <TableHead className="text-right">NouvRet</TableHead>
+                  <TableHead className="text-right">TotCot (DH)</TableHead>
+                  <TableHead className="text-right">TotPen (DH)</TableHead>
                   <TableHead className="text-right">Réserve (M DH)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.multipleSimulations.map((simulation, index) => (
+                {currentSimulations.map((simulation, index) => (
                   <TableRow key={index}>
-                    <TableCell className="font-medium">Sim {index + 1}</TableCell>
-                    <TableCell className="text-right">{simulation[yearIndex].totalEmployees.toLocaleString()}</TableCell>
-                    <TableCell className="text-right">{simulation[yearIndex].totalRetirees.toLocaleString()}</TableCell>
-                    <TableCell className="text-right">{simulation[yearIndex].newRecruits.toLocaleString()}</TableCell>
-                    <TableCell className="text-right">{simulation[yearIndex].newRetirees.toLocaleString()}</TableCell>
-                    <TableCell className="text-right">{simulation[yearIndex].totalContributions.toLocaleString()}</TableCell>
-                    <TableCell className="text-right">{simulation[yearIndex].totalPensions.toLocaleString()}</TableCell>
-                    <TableCell className="text-right">{simulation[yearIndex].reserve.toFixed(1)}</TableCell>
+                    <TableCell className="font-medium">
+                      Simulation {start + index + 1}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {simulation[yearIndex].totalEmployees.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {simulation[yearIndex].totalRetirees.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {simulation[yearIndex].newRecruits.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {simulation[yearIndex].newRetirees.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {simulation[
+                        yearIndex
+                      ].totalContributions.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {simulation[yearIndex].totalPensions.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {simulation[yearIndex].reserve.toFixed(1)}
+                    </TableCell>
                   </TableRow>
                 ))}
                 <TableRow className="bg-blue-50 font-semibold">
                   <TableCell>Moyenne</TableCell>
-                  <TableCell className="text-right">{data.results[yearIndex].totalEmployees.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{data.results[yearIndex].totalRetirees.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{data.results[yearIndex].newRecruits.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{data.results[yearIndex].newRetirees.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{data.results[yearIndex].totalContributions.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{data.results[yearIndex].totalPensions.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{data.results[yearIndex].reserve.toFixed(1)}</TableCell>
+                  <TableCell className="text-right">
+                    {data.results[yearIndex].totalEmployees.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {data.results[yearIndex].totalRetirees.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {data.results[yearIndex].newRecruits.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {data.results[yearIndex].newRetirees.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {data.results[
+                      yearIndex
+                    ].totalContributions.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {data.results[yearIndex].totalPensions.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {data.results[yearIndex].reserve.toFixed(1)}
+                  </TableCell>
                 </TableRow>
               </TableBody>
             </Table>
+          </div>
+
+          {/* Pagination Controls */}
+          <div className="flex justify-between items-center mt-4 flex-wrap gap-2">
+            <button
+              disabled={currentPage === 0}
+              onClick={() => setCurrentPage(currentPage - 1)}
+              className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Précédent
+            </button>
+
+            <div className="flex items-center gap-2">
+              <span>Page</span>
+              <select
+                value={currentPage}
+                onChange={(e) => setCurrentPage(Number(e.target.value))}
+                className="border rounded px-2 py-1"
+              >
+                {Array.from({ length: totalPages }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i + 1}
+                  </option>
+                ))}
+              </select>
+              <span>sur {totalPages}</span>
+            </div>
+
+            <button
+              disabled={currentPage >= totalPages - 1}
+              onClick={() => setCurrentPage(currentPage + 1)}
+              className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Suivant
+            </button>
           </div>
         </CardContent>
       </Card>
@@ -142,62 +258,119 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
   };
 
   // Tableau de la réserve pour toutes les années et toutes les simulations
-  const renderReserveTable = () => (
-    <Card>
-      <CardHeader>
-        <CardTitle>Réserve de la Caisse (2025-2035) - 40 Simulations</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Simulation</TableHead>
-                {years.map(year => (
-                  <TableHead key={year} className="text-right">{year}</TableHead>
+
+  const renderReserveTable = () => {
+    const [currentPage, setCurrentPage] = useState(0);
+
+    const totalSimulations = data.multipleSimulations.length;
+    const totalPages = Math.ceil(totalSimulations / LINES_PER_PAGE);
+
+    const start = currentPage * LINES_PER_PAGE;
+    const end = start + LINES_PER_PAGE;
+    const currentSimulations = data.multipleSimulations.slice(start, end);
+
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            Réserve de la Caisse (2025-2035) - {totalSimulations} Simulations
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Simulation</TableHead>
+                  {years.map((year) => (
+                    <TableHead key={year} className="text-right">
+                      {year}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {currentSimulations.map((simulation, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="font-medium">
+                      Sim {start + index + 1}
+                    </TableCell>
+                    {simulation.map((yearData, yearIndex) => (
+                      <TableCell key={yearIndex} className="text-right">
+                        {yearData.reserve.toFixed(1)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
                 ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.multipleSimulations.map((simulation, index) => (
-                <TableRow key={index}>
-                  <TableCell className="font-medium">Sim {index + 1}</TableCell>
-                  {simulation.map((yearData, yearIndex) => (
+                <TableRow className="bg-blue-50 font-semibold">
+                  <TableCell>Moyenne</TableCell>
+                  {data.results.map((yearData, yearIndex) => (
                     <TableCell key={yearIndex} className="text-right">
                       {yearData.reserve.toFixed(1)}
                     </TableCell>
                   ))}
                 </TableRow>
-              ))}
-              <TableRow className="bg-blue-50 font-semibold">
-                <TableCell>Moyenne</TableCell>
-                {data.results.map((yearData, yearIndex) => (
-                  <TableCell key={yearIndex} className="text-right">
-                    {yearData.reserve.toFixed(1)}
-                  </TableCell>
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Pagination Controls */}
+          <div className="flex justify-between items-center mt-4 flex-wrap gap-2">
+            <button
+              disabled={currentPage === 0}
+              onClick={() => setCurrentPage(currentPage - 1)}
+              className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Précédent
+            </button>
+
+            <div className="flex items-center gap-2">
+              <span>Page</span>
+              <select
+                value={currentPage}
+                onChange={(e) => setCurrentPage(Number(e.target.value))}
+                className="border rounded px-2 py-1"
+              >
+                {Array.from({ length: totalPages }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i + 1}
+                  </option>
                 ))}
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
-  );
+              </select>
+              <span>sur {totalPages}</span>
+            </div>
+
+            <button
+              disabled={currentPage >= totalPages - 1}
+              onClick={() => setCurrentPage(currentPage + 1)}
+              className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Suivant
+            </button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
 
   // Tableau des intervalles de confiance avec la colonne d'écart
   const renderConfidenceIntervalsTable = () => (
     <Card>
       <CardHeader>
-        <CardTitle>Intervalles de Confiance 95% - Réserve de la Caisse (Années Clés)</CardTitle>
+        <CardTitle>
+          Intervalles de Confiance 95% - Réserve de la Caisse (Années Clés)
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
-          {keyYears.map(year => {
+          {keyYears.map((year) => {
             const yearIndex = year - 2025;
-            const reserves = data.multipleSimulations.map(sim => sim[yearIndex].reserve);
+            const reserves = data.multipleSimulations.map(
+              (sim) => sim[yearIndex].reserve
+            );
             const ci = calculateConfidenceInterval(reserves, 0.95);
             const ecart = ci.upper - ci.lower;
-            
+
             return (
               <div key={year}>
                 <h4 className="font-semibold mb-3 text-lg">Année {year}</h4>
@@ -205,8 +378,12 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
                   <TableHeader>
                     <TableRow>
                       <TableHead>Moyenne (M DH)</TableHead>
-                      <TableHead className="text-right">Borne Inf. (M DH)</TableHead>
-                      <TableHead className="text-right">Borne Sup. (M DH)</TableHead>
+                      <TableHead className="text-right">
+                        Borne Inf. (M DH)
+                      </TableHead>
+                      <TableHead className="text-right">
+                        Borne Sup. (M DH)
+                      </TableHead>
                       <TableHead className="text-right">Écart (M DH)</TableHead>
                       <TableHead className="text-right">Intervalle</TableHead>
                     </TableRow>
@@ -248,10 +425,9 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
         </CardHeader>
         <CardContent>
           <p className="text-gray-600">
-            {isSingleSimulation 
+            {isSingleSimulation
               ? "Résultats basés sur une simulation unique."
-              : `Résultats basés sur ${data.multipleSimulations.length} simulations Monte Carlo.`
-            }
+              : `Résultats basés sur ${data.multipleSimulations.length} simulations.`}
           </p>
         </CardContent>
       </Card>
@@ -263,7 +439,7 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
         /* Affichage pour simulations multiples */
         <>
           {/* 1. Tableaux détaillés pour les années clés */}
-          {keyYears.map(year => renderDetailedYearTable(year))}
+          {keyYears.map((year) => renderDetailedYearTable(year))}
 
           {/* 2. Tableau de la réserve sur toutes les années */}
           {renderReserveTable()}

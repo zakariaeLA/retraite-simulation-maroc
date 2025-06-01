@@ -1,15 +1,32 @@
-
-import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, Area, AreaChart, Cell } from 'recharts';
-import { SimulationData } from '@/types/simulation';
+import React from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  Area,
+  AreaChart,
+  Cell,
+} from "recharts";
+import { SimulationData } from "@/types/simulation";
+import PieCarousel from "./ui/pieCarousel";
 
 interface ComparisonChartsProps {
   data: SimulationData | null;
   isLoading: boolean;
 }
 
-const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) => {
+const ComparisonCharts: React.FC<ComparisonChartsProps> = ({
+  data,
+  isLoading,
+}) => {
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -30,7 +47,9 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) 
       <Card>
         <CardContent className="flex items-center justify-center py-12">
           <div className="text-center">
-            <h3 className="text-lg font-semibold text-gray-900">Aucune donnée à afficher</h3>
+            <h3 className="text-lg font-semibold text-gray-900">
+              Aucune donnée à afficher
+            </h3>
             <p className="text-gray-600 mt-2">
               Lancez une simulation pour voir les graphiques de comparaison.
             </p>
@@ -41,7 +60,7 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) 
   }
 
   // Préparer les données pour les graphiques
-  const chartData = data.results.map(year => ({
+  const chartData = data.results.map((year) => ({
     year: year.year.toString(),
     reserve: year.reserve,
     employees: year.totalEmployees,
@@ -50,17 +69,24 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) 
     pensions: Math.round(year.totalPensions / 1000000), // En millions
     newRecruits: year.newRecruits,
     newRetirees: year.newRetirees,
-    balance: Math.round((year.totalContributions - year.totalPensions) / 1000000)
+    balance: Math.round(
+      (year.totalContributions - year.totalPensions) / 1000000
+    ),
   }));
 
   // Données pour la variabilité (quelques simulations individuelles)
   const variabilityData = data.results.map((_, yearIndex) => {
-    const yearReserves = data.multipleSimulations.slice(0, 10).map(sim => sim[yearIndex].reserve);
+    const yearReserves = data.multipleSimulations.map(
+      (sim) => sim[yearIndex].reserve
+    ); // <-- plus de slice(0, 10)
+    const mean = Math.round(
+      yearReserves.reduce((a, b) => a + b, 0) / yearReserves.length
+    );
     return {
       year: (2025 + yearIndex).toString(),
       min: Math.min(...yearReserves),
       max: Math.max(...yearReserves),
-      mean: data.results[yearIndex].reserve,
+      mean: mean,
     };
   });
 
@@ -73,7 +99,9 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) 
         </CardHeader>
         <CardContent>
           <p className="text-gray-600">
-            Visualisation des résultats moyens sur {data.multipleSimulations.length} simulations pour la période 2025-2035
+            Visualisation des résultats moyens sur{" "}
+            {data.multipleSimulations.length} simulations pour la période
+            2025-2035
           </p>
         </CardContent>
       </Card>
@@ -81,45 +109,41 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) 
       {/* Évolution de la réserve */}
       <Card>
         <CardHeader>
-          <CardTitle>Évolution de la Réserve de la Caisse</CardTitle>
+          <CardTitle>Évolution de la Réserve Moyenne (2025-2035)</CardTitle>
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={400}>
-            <AreaChart data={variabilityData}>
+            <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="year" />
-              <YAxis label={{ value: 'Réserve (M DH)', angle: -90, position: 'insideLeft' }} />
-              <Tooltip 
-                formatter={(value: any, name: string) => [
-                  `${value} M DH`, 
-                  name === 'min' ? 'Minimum' : name === 'max' ? 'Maximum' : 'Moyenne'
-                ]}
+              <YAxis
+                label={{
+                  value: "Réserve (M DH)",
+                  angle: -90,
+                  position: "insideLeft",
+                }}
+              />
+              <Tooltip
+                formatter={(value: any) => [`${value} M DH`, "Réserve moyenne"]}
+                labelFormatter={(label) => `Année ${label}`}
               />
               <Legend />
-              <Area 
-                type="monotone" 
-                dataKey="max" 
-                stackId="1" 
-                stroke="#3B82F6" 
-                fill="#3B82F6" 
-                fillOpacity={0.1}
-                name="Zone de variabilité"
+              <Line
+                type="monotone"
+                dataKey="reserve"
+                stroke="#3B82F6"
+                strokeWidth={3}
+                dot={{ r: 4 }}
+                name="Réserve moyenne"
               />
-              <Area 
-                type="monotone" 
-                dataKey="min" 
-                stackId="1" 
-                stroke="#3B82F6" 
-                fill="#ffffff" 
-                fillOpacity={1}
-              />
-              <Line type="monotone" dataKey="mean" stroke="#1E40AF" strokeWidth={3} dot={{ r: 4 }} name="Moyenne" />
-            </AreaChart>
+            </LineChart>
           </ResponsiveContainer>
         </CardContent>
       </Card>
 
       {/* Population active vs retraités */}
+      <PieCarousel data={data} />
+      {/* Graphique de l'évolution de la population */}
       <Card>
         <CardHeader>
           <CardTitle>Évolution de la Population</CardTitle>
@@ -129,22 +153,30 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) 
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="year" />
-              <YAxis label={{ value: 'Nombre de personnes', angle: -90, position: 'insideLeft' }} />
-              <Tooltip formatter={(value: any) => [value.toLocaleString(), '']} />
+              <YAxis
+                label={{
+                  value: "Nombre de personnes",
+                  angle: -90,
+                  position: "insideLeft",
+                }}
+              />
+              <Tooltip
+                formatter={(value: any) => [value.toLocaleString(), ""]}
+              />
               <Legend />
-              <Line 
-                type="monotone" 
-                dataKey="employees" 
-                stroke="#10B981" 
-                strokeWidth={2} 
+              <Line
+                type="monotone"
+                dataKey="employees"
+                stroke="#10B981"
+                strokeWidth={2}
                 dot={{ r: 4 }}
                 name="Employés actifs"
               />
-              <Line 
-                type="monotone" 
-                dataKey="retirees" 
-                stroke="#F59E0B" 
-                strokeWidth={2} 
+              <Line
+                type="monotone"
+                dataKey="retirees"
+                stroke="#F59E0B"
+                strokeWidth={2}
                 dot={{ r: 4 }}
                 name="Retraités"
               />
@@ -163,8 +195,14 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) 
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="year" />
-              <YAxis label={{ value: 'Montant (M DH)', angle: -90, position: 'insideLeft' }} />
-              <Tooltip formatter={(value: any) => [`${value} M DH`, '']} />
+              <YAxis
+                label={{
+                  value: "Montant (M DH)",
+                  angle: -90,
+                  position: "insideLeft",
+                }}
+              />
+              <Tooltip formatter={(value: any) => [`${value} M DH`, ""]} />
               <Legend />
               <Bar dataKey="contributions" fill="#3B82F6" name="Cotisations" />
               <Bar dataKey="pensions" fill="#EF4444" name="Pensions" />
@@ -183,14 +221,23 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) 
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="year" />
-              <YAxis label={{ value: 'Balance (M DH)', angle: -90, position: 'insideLeft' }} />
-              <Tooltip 
-                formatter={(value: any) => [`${value} M DH`, 'Balance']}
+              <YAxis
+                label={{
+                  value: "Balance (M DH)",
+                  angle: -90,
+                  position: "insideLeft",
+                }}
+              />
+              <Tooltip
+                formatter={(value: any) => [`${value} M DH`, "Balance"]}
                 labelFormatter={(label) => `Année ${label}`}
               />
               <Bar dataKey="balance" name="Balance annuelle">
                 {chartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.balance >= 0 ? "#10B981" : "#EF4444"} />
+                  <Cell
+                    key={`cell-${index}`}
+                    fill={entry.balance >= 0 ? "#10B981" : "#EF4444"}
+                  />
                 ))}
               </Bar>
             </BarChart>
@@ -201,18 +248,36 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({ data, isLoading }) 
       {/* Flux entrants vs sortants */}
       <Card>
         <CardHeader>
-          <CardTitle>Flux de Personnel (Nouveaux Recrutés vs Nouveaux Retraités)</CardTitle>
+          <CardTitle>
+            Flux de Personnel (Nouveaux Recrutés vs Nouveaux Retraités)
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={400}>
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="year" />
-              <YAxis label={{ value: 'Nombre de personnes', angle: -90, position: 'insideLeft' }} />
-              <Tooltip formatter={(value: any) => [value.toLocaleString(), '']} />
+              <YAxis
+                label={{
+                  value: "Nombre de personnes",
+                  angle: -90,
+                  position: "insideLeft",
+                }}
+              />
+              <Tooltip
+                formatter={(value: any) => [value.toLocaleString(), ""]}
+              />
               <Legend />
-              <Bar dataKey="newRecruits" fill="#8B5CF6" name="Nouveaux Recrutés" />
-              <Bar dataKey="newRetirees" fill="#F97316" name="Nouveaux Retraités" />
+              <Bar
+                dataKey="newRecruits"
+                fill="#8B5CF6"
+                name="Nouveaux Recrutés"
+              />
+              <Bar
+                dataKey="newRetirees"
+                fill="#F97316"
+                name="Nouveaux Retraités"
+              />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>

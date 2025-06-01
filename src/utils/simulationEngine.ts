@@ -209,7 +209,9 @@ function simulerScenario(
   taux: number[], 
   coefficientPension: number
 ): YearlyIndicators[] {
-  let Reserve = 200000000; // 200 millions DH
+  console.log('Simuler scénario avec :', { ageRetraite, taux, coefficientPension });
+
+  let Reserve = 200000000; 
   let TotEmp = 10000;
   let TotRet = 1000;
   const resultatsAnnuels: YearlyIndicators[] = [];
@@ -223,7 +225,7 @@ function simulerScenario(
   let NouvRet = 0;
 
   for (let annee = 2025; annee <= 2035; annee++) {
-    TotEmp += NouvRec;
+    TotEmp += NouvRec - NouvRet;
     TotRet += NouvRet;
     let TotPens = 0;
     let TotCotis = 0;

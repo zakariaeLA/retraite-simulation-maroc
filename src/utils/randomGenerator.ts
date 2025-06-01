@@ -1,4 +1,3 @@
-
 export class RandomGenerator {
   private ix: number;
   private iy: number;

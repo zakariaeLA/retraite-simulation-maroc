@@ -23,14 +23,14 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
   isSimulating
 }) => {
   const [config, setConfig] = useState<Config>({
-    numSimulations: 40,
-    seedX: 12345,
-    seedY: 67890,
-    seedZ: 54321,
+    numSimulations: 1,
+    seedX: 610,
+    seedY: 620,
+    seedZ: 630,
     selectedScenario: 1
   });
 
-  const [simulationType, setSimulationType] = useState<'single' | 'multiple'>('multiple');
+  const [simulationType, setSimulationType] = useState<'single' | 'multiple'>('single');
   const [showErrorDialog, setShowErrorDialog] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -189,7 +189,7 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
               <RadioGroupItem value="multiple" id="multiple-sim" className="mt-1" />
               <div className="flex-1">
                 <Label htmlFor="multiple-sim" className="font-medium cursor-pointer">
-                  Simulations Multiples (Monte Carlo)
+                  Simulations Multiples 
                 </Label>
                 <p className="text-sm text-gray-600 mt-1">
                   Plusieurs simulations pour calculer moyennes et intervalles de confiance
