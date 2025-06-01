@@ -1,8 +1,9 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Calculator, BarChart3, Settings, TrendingUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Calculator, BarChart3, Settings, TrendingUp, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import SimulationConfig from '@/components/SimulationConfig';
 import SimulationResults from '@/components/SimulationResults';
 import ComparisonCharts from '@/components/ComparisonCharts';
@@ -42,9 +43,18 @@ const Index = () => {
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
             Simulation du Système de Retraite Marocain
           </h1>
-          <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+          <p className="text-lg text-gray-600 max-w-3xl mx-auto mb-6">
             Analyse de l'impact de la réforme du système de retraite sur une période de 11 ans (2025-2035)
           </p>
+          
+          <div className="flex justify-center">
+            <Link to="/bonus-scenario">
+              <Button variant="outline" className="flex items-center gap-2 bg-gradient-to-r from-purple-500 to-indigo-600 text-white hover:from-purple-600 hover:to-indigo-700">
+                <Star className="w-4 h-4" />
+                Scénario Bonus - Système Avancé
+              </Button>
+            </Link>
+          </div>
         </div>
 
         <Tabs defaultValue="config" className="w-full">
