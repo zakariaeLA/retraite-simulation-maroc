@@ -234,12 +234,12 @@ const BonusScenario = () => {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Année</TableHead>
-                          <TableHead className="text-right">Employés</TableHead>
-                          <TableHead className="text-right">Retraités</TableHead>
-                          <TableHead className="text-right">Nouveaux Recrutés</TableHead>
-                          <TableHead className="text-right">Nouveaux Retraités</TableHead>
-                          <TableHead className="text-right">Cotisations (DH)</TableHead>
-                          <TableHead className="text-right">Pensions (DH)</TableHead>
+                          <TableHead className="text-right">TotEmp</TableHead>
+                          <TableHead className="text-right">TotRet</TableHead>
+                          <TableHead className="text-right">NouvRec</TableHead>
+                          <TableHead className="text-right">NouvRet</TableHead>
+                          <TableHead className="text-right">TotCotis (DH)</TableHead>
+                          <TableHead className="text-right">TotPens (DH)</TableHead>
                           <TableHead className="text-right">Réserve (M DH)</TableHead>
                         </TableRow>
                       </TableHeader>

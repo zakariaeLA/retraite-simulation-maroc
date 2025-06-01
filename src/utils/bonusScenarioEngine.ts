@@ -23,8 +23,11 @@ export function calculateBonusContribution(salary: number): number {
     return salary * 0.08 * 12;
   } else {
     // Fonction progressive pour salaires ≥ 10000, plafonnée à 20%
-    const baseRate = 0.10; // 10% de base
-    const progressiveRate = Math.min(0.20, baseRate + (salary - 10000) / 100000);
+    // const baseRate = 0.10; // 10% de base
+    // const progressiveRate = Math.min(0.20, baseRate + (salary - 10000) / 10000);
+    const x = (salary- 10000) / 10000; // Normalisation
+    const taux = 0.10 + 0.10 * (x / (1 + Math.abs(x)));
+    const progressiveRate = Math.min(0.20, taux);
     return salary * progressiveRate * 12;
   }
 }
