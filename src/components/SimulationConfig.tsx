@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Play, Loader2 } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Play, Loader2, AlertTriangle } from 'lucide-react';
 import { runSimulation, getScenarios } from '@/utils/simulationEngine';
 import { SimulationConfig as Config, SimulationData } from '@/types/simulation';
 import { useToast } from '@/hooks/use-toast';
@@ -30,6 +31,9 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
     selectedScenario: 1
   });
 
+  const [showErrorDialog, setShowErrorDialog] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
   const { toast } = useToast();
   const scenarios = getScenarios();
 
@@ -47,7 +51,42 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
     }));
   };
 
+  const validateConfig = (): boolean => {
+    // Validation du nombre de simulations
+    if (config.numSimulations < 30) {
+      setErrorMessage('Le nombre de simulations doit être supérieur ou égal à 30.');
+      setShowErrorDialog(true);
+      return false;
+    }
+
+    // Validation des germes
+    if (config.seedX <= 0 || config.seedX > 30000) {
+      setErrorMessage('Le germe IX doit être strictement supérieur à 0 et inférieur ou égal à 30000.');
+      setShowErrorDialog(true);
+      return false;
+    }
+
+    if (config.seedY <= 0 || config.seedY > 30000) {
+      setErrorMessage('Le germe IY doit être strictement supérieur à 0 et inférieur ou égal à 30000.');
+      setShowErrorDialog(true);
+      return false;
+    }
+
+    if (config.seedZ <= 0 || config.seedZ > 30000) {
+      setErrorMessage('Le germe IZ doit être strictement supérieur à 0 et inférieur ou égal à 30000.');
+      setShowErrorDialog(true);
+      return false;
+    }
+
+    return true;
+  };
+
   const handleRunSimulation = async () => {
+    // Validation avant de lancer la simulation
+    if (!validateConfig()) {
+      return;
+    }
+
     try {
       onSimulationStart();
       const selectedScenario = scenarios.find(s => s.id === config.selectedScenario);
@@ -116,22 +155,26 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="numSimulations">Nombre de simulations</Label>
+              <Label htmlFor="numSimulations">Nombre de simulations (≥ 30)</Label>
               <Input
                 id="numSimulations"
                 type="number"
                 value={config.numSimulations}
                 onChange={(e) => handleConfigChange('numSimulations', parseInt(e.target.value))}
-                min="1"
+                min="30"
                 max="100"
+                className={config.numSimulations < 30 ? "border-red-500" : ""}
               />
+              {config.numSimulations < 30 && (
+                <p className="text-red-500 text-sm mt-1">Minimum 30 simulations requis</p>
+              )}
             </div>
           </div>
           
           <Separator />
           
           <div>
-            <h4 className="font-medium mb-3">Germes pour la fonction alea</h4>
+            <h4 className="font-medium mb-3">Germes pour la fonction alea (1 - 30000)</h4>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <Label htmlFor="seedX">Germe IX</Label>
@@ -142,7 +185,11 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
                   onChange={(e) => handleConfigChange('seedX', parseInt(e.target.value))}
                   min="1"
                   max="30000"
+                  className={config.seedX <= 0 || config.seedX > 30000 ? "border-red-500" : ""}
                 />
+                {(config.seedX <= 0 || config.seedX > 30000) && (
+                  <p className="text-red-500 text-sm mt-1">Doit être entre 1 et 30000</p>
+                )}
               </div>
               <div>
                 <Label htmlFor="seedY">Germe IY</Label>
@@ -153,7 +200,11 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
                   onChange={(e) => handleConfigChange('seedY', parseInt(e.target.value))}
                   min="1"
                   max="30000"
+                  className={config.seedY <= 0 || config.seedY > 30000 ? "border-red-500" : ""}
                 />
+                {(config.seedY <= 0 || config.seedY > 30000) && (
+                  <p className="text-red-500 text-sm mt-1">Doit être entre 1 et 30000</p>
+                )}
               </div>
               <div>
                 <Label htmlFor="seedZ">Germe IZ</Label>
@@ -164,7 +215,11 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
                   onChange={(e) => handleConfigChange('seedZ', parseInt(e.target.value))}
                   min="1"
                   max="30000"
+                  className={config.seedZ <= 0 || config.seedZ > 30000 ? "border-red-500" : ""}
                 />
+                {(config.seedZ <= 0 || config.seedZ > 30000) && (
+                  <p className="text-red-500 text-sm mt-1">Doit être entre 1 et 30000</p>
+                )}
               </div>
             </div>
           </div>
@@ -213,6 +268,24 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
           </>
         )}
       </Button>
+
+      {/* Dialog d'erreur de validation */}
+      <AlertDialog open={showErrorDialog} onOpenChange={setShowErrorDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-red-500" />
+              Erreur de Validation
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {errorMessage}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogAction onClick={() => setShowErrorDialog(false)}>
+            Compris
+          </AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
