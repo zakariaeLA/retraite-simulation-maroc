@@ -5,7 +5,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { SimulationData } from '@/types/simulation';
 import { calculateConfidenceInterval } from '@/utils/statistics';
-import { formatCurrency, formatNumber } from '@/utils/formatters';
 
 interface MultiScenarioComparisonProps {
   data: SimulationData[] | null;
@@ -46,7 +45,7 @@ const MultiScenarioComparison: React.FC<MultiScenarioComparisonProps> = ({ data,
   const years = [2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035];
   const keyYears = [2025, 2030, 2035];
 
-  // Tableau récapitulatif des réserves moyennes
+  // Tableau récapitulatif des réserves moyennes pour les 4 scénarios
   const renderReserveComparisonTable = () => (
     <Card>
       <CardHeader>
@@ -82,7 +81,7 @@ const MultiScenarioComparison: React.FC<MultiScenarioComparisonProps> = ({ data,
     </Card>
   );
 
-  // Tableau des intervalles de confiance
+  // Tableau des intervalles de confiance pour les années clés
   const renderConfidenceIntervalsTable = () => (
     <Card>
       <CardHeader>
@@ -140,116 +139,6 @@ const MultiScenarioComparison: React.FC<MultiScenarioComparisonProps> = ({ data,
     </Card>
   );
 
-  // Tableaux détaillés par année clé
-  const renderDetailedYearTable = (year: number) => {
-    const yearIndex = year - 2025;
-    
-    return (
-      <Card key={year}>
-        <CardHeader>
-          <CardTitle>Indicateurs Détaillés - Année {year}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Scénario</TableHead>
-                  <TableHead className="text-right">Employés</TableHead>
-                  <TableHead className="text-right">Retraités</TableHead>
-                  <TableHead className="text-right">Nouv. Recrues</TableHead>
-                  <TableHead className="text-right">Nouv. Retraités</TableHead>
-                  <TableHead className="text-right">Cotisations (M DH)</TableHead>
-                  <TableHead className="text-right">Pensions (M DH)</TableHead>
-                  <TableHead className="text-right">Réserve (M DH)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.map((scenario, index) => {
-                  const yearData = scenario.results[yearIndex];
-                  return (
-                    <TableRow key={index}>
-                      <TableCell className="font-medium">
-                        <Badge variant="outline">Scénario {index + 1}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right">{formatNumber(yearData.totalEmployees)}</TableCell>
-                      <TableCell className="text-right">{formatNumber(yearData.totalRetirees)}</TableCell>
-                      <TableCell className="text-right">{formatNumber(yearData.newRecruits)}</TableCell>
-                      <TableCell className="text-right">{formatNumber(yearData.newRetirees)}</TableCell>
-                      <TableCell className="text-right">{(yearData.totalContributions / 1000000).toFixed(1)}</TableCell>
-                      <TableCell className="text-right">{(yearData.totalPensions / 1000000).toFixed(1)}</TableCell>
-                      <TableCell className="text-right font-semibold">{yearData.reserve.toFixed(1)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-                {/* Ligne des moyennes */}
-                <TableRow className="bg-gray-50 font-semibold">
-                  <TableCell>MOYENNE</TableCell>
-                  <TableCell className="text-right">
-                    {formatNumber(Math.round(data.reduce((sum, s) => sum + s.results[yearIndex].totalEmployees, 0) / data.length))}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {formatNumber(Math.round(data.reduce((sum, s) => sum + s.results[yearIndex].totalRetirees, 0) / data.length))}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {formatNumber(Math.round(data.reduce((sum, s) => sum + s.results[yearIndex].newRecruits, 0) / data.length))}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {formatNumber(Math.round(data.reduce((sum, s) => sum + s.results[yearIndex].newRetirees, 0) / data.length))}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {(data.reduce((sum, s) => sum + s.results[yearIndex].totalContributions, 0) / data.length / 1000000).toFixed(1)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {(data.reduce((sum, s) => sum + s.results[yearIndex].totalPensions, 0) / data.length / 1000000).toFixed(1)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {(data.reduce((sum, s) => sum + s.results[yearIndex].reserve, 0) / data.length).toFixed(1)}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  };
-
-  // Tableau de la réserve pour toutes les simulations
-  const renderAllSimulationsReserveTable = () => (
-    <Card>
-      <CardHeader>
-        <CardTitle>Réserve de la Caisse - Toutes les Simulations (Scénario 1)</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Simulation</TableHead>
-                {years.map(year => (
-                  <TableHead key={year} className="text-right">{year}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data[0].multipleSimulations.map((simulation, simIndex) => (
-                <TableRow key={simIndex}>
-                  <TableCell className="font-medium">Sim {simIndex + 1}</TableCell>
-                  {simulation.map((yearData, yearIndex) => (
-                    <TableCell key={yearIndex} className="text-right">
-                      {yearData.reserve.toFixed(1)}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
-  );
-
   return (
     <div className="space-y-6">
       {/* En-tête */}
@@ -264,20 +153,11 @@ const MultiScenarioComparison: React.FC<MultiScenarioComparisonProps> = ({ data,
         </CardContent>
       </Card>
 
-      {/* Tableau récapitulatif des réserves */}
+      {/* 1. Tableau récapitulatif des réserves moyennes pour les 4 scénarios */}
       {renderReserveComparisonTable()}
 
-      {/* Intervalles de confiance */}
+      {/* 2. Intervalles de confiance à 95% pour les années clés */}
       {renderConfidenceIntervalsTable()}
-
-      {/* Tableaux détaillés par année clé */}
-      <div className="space-y-6">
-        <h3 className="text-xl font-semibold">Tableaux Détaillés par Année Clé</h3>
-        {keyYears.map(year => renderDetailedYearTable(year))}
-      </div>
-
-      {/* Tableau toutes simulations */}
-      {renderAllSimulationsReserveTable()}
     </div>
   );
 };
