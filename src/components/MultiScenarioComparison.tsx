@@ -81,59 +81,50 @@ const MultiScenarioComparison: React.FC<MultiScenarioComparisonProps> = ({ data,
     </Card>
   );
 
-  // Tableau des intervalles de confiance pour les années clés
+  // Nouveau tableau des intervalles de confiance avec années en lignes et scénarios en colonnes
   const renderConfidenceIntervalsTable = () => (
     <Card>
       <CardHeader>
         <CardTitle>Intervalles de Confiance 95% - Réserve de la Caisse (Années Clés)</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-6">
-          {keyYears.map(year => {
-            const yearIndex = year - 2025;
-            return (
-              <div key={year}>
-                <h4 className="font-semibold mb-3 text-lg">Année {year}</h4>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Scénario</TableHead>
-                      <TableHead className="text-right">Moyenne (M DH)</TableHead>
-                      <TableHead className="text-right">Borne Inf. (M DH)</TableHead>
-                      <TableHead className="text-right">Borne Sup. (M DH)</TableHead>
-                      <TableHead className="text-right">Marge d'erreur</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data.map((scenario, index) => {
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Année</TableHead>
+                <TableHead className="text-center">Scénario 1</TableHead>
+                <TableHead className="text-center">Scénario 2</TableHead>
+                <TableHead className="text-center">Scénario 3</TableHead>
+                <TableHead className="text-center">Scénario 4</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {keyYears.map(year => {
+                const yearIndex = year - 2025;
+                return (
+                  <TableRow key={year}>
+                    <TableCell className="font-medium text-lg">{year}</TableCell>
+                    {data.map((scenario, scenarioIndex) => {
                       const reserves = scenario.multipleSimulations.map(sim => sim[yearIndex].reserve);
                       const ci = calculateConfidenceInterval(reserves, 0.95);
                       
                       return (
-                        <TableRow key={index}>
-                          <TableCell className="font-medium">
-                            <Badge variant="outline">Scénario {index + 1}</Badge>
-                          </TableCell>
-                          <TableCell className="text-right font-semibold">
-                            {ci.mean.toFixed(1)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {ci.lower.toFixed(1)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {ci.upper.toFixed(1)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            ±{ci.marginOfError.toFixed(1)}
-                          </TableCell>
-                        </TableRow>
+                        <TableCell key={scenarioIndex} className="text-center">
+                          <div className="font-mono text-sm">
+                            [{ci.lower.toFixed(1)}, {ci.upper.toFixed(1)}]
+                          </div>
+                          <div className="text-xs text-gray-500 mt-1">
+                            Moyenne: {ci.mean.toFixed(1)} M DH
+                          </div>
+                        </TableCell>
                       );
                     })}
-                  </TableBody>
-                </Table>
-              </div>
-            );
-          })}
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         </div>
       </CardContent>
     </Card>
