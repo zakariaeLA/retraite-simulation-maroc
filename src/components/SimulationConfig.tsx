@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,6 +30,7 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
     selectedScenario: 1
   });
 
+  const [simulationType, setSimulationType] = useState<'single' | 'multiple'>('multiple');
   const [showErrorDialog, setShowErrorDialog] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -51,10 +51,25 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
     }));
   };
 
+  const handleSimulationTypeChange = (type: 'single' | 'multiple') => {
+    setSimulationType(type);
+    if (type === 'single') {
+      setConfig(prev => ({
+        ...prev,
+        numSimulations: 1
+      }));
+    } else {
+      setConfig(prev => ({
+        ...prev,
+        numSimulations: 40
+      }));
+    }
+  };
+
   const validateConfig = (): boolean => {
     // Validation du nombre de simulations
-    if (config.numSimulations < 30) {
-      setErrorMessage('Le nombre de simulations doit être supérieur ou égal à 30.');
+    if (simulationType === 'multiple' && config.numSimulations < 30) {
+      setErrorMessage('Le nombre de simulations doit être supérieur ou égal à 30 pour les simulations multiples.');
       setShowErrorDialog(true);
       return false;
     }
@@ -90,9 +105,10 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
     try {
       onSimulationStart();
       const selectedScenario = scenarios.find(s => s.id === config.selectedScenario);
+      const simulationText = simulationType === 'single' ? 'Simulation unique' : `${config.numSimulations} simulations`;
       toast({
         title: "Simulation démarrée",
-        description: `${selectedScenario?.name} - ${config.numSimulations} simulations en cours...`,
+        description: `${selectedScenario?.name} - ${simulationText} en cours...`,
       });
 
       // Simulate processing time
@@ -150,26 +166,73 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
 
       <Card>
         <CardHeader>
+          <CardTitle>Type de Simulation</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <RadioGroup 
+            value={simulationType} 
+            onValueChange={handleSimulationTypeChange}
+            className="space-y-4"
+          >
+            <div className="flex items-start space-x-3 p-4 rounded-lg border border-gray-200 hover:bg-gray-50">
+              <RadioGroupItem value="single" id="single-sim" className="mt-1" />
+              <div className="flex-1">
+                <Label htmlFor="single-sim" className="font-medium cursor-pointer">
+                  Simulation Unique
+                </Label>
+                <p className="text-sm text-gray-600 mt-1">
+                  Une seule simulation pour analyser l'évolution des 7 indicateurs année par année
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start space-x-3 p-4 rounded-lg border border-gray-200 hover:bg-gray-50">
+              <RadioGroupItem value="multiple" id="multiple-sim" className="mt-1" />
+              <div className="flex-1">
+                <Label htmlFor="multiple-sim" className="font-medium cursor-pointer">
+                  Simulations Multiples (Monte Carlo)
+                </Label>
+                <p className="text-sm text-gray-600 mt-1">
+                  Plusieurs simulations pour calculer moyennes et intervalles de confiance
+                </p>
+              </div>
+            </div>
+          </RadioGroup>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Paramètres de Simulation</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="numSimulations">Nombre de simulations (≥ 30)</Label>
-              <Input
-                id="numSimulations"
-                type="number"
-                value={config.numSimulations}
-                onChange={(e) => handleConfigChange('numSimulations', parseInt(e.target.value))}
-                min="30"
-                max="100"
-                className={config.numSimulations < 30 ? "border-red-500" : ""}
-              />
-              {config.numSimulations < 30 && (
-                <p className="text-red-500 text-sm mt-1">Minimum 30 simulations requis</p>
-              )}
+          {simulationType === 'multiple' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="numSimulations">Nombre de simulations (≥ 30)</Label>
+                <Input
+                  id="numSimulations"
+                  type="number"
+                  value={config.numSimulations}
+                  onChange={(e) => handleConfigChange('numSimulations', parseInt(e.target.value))}
+                  min="30"
+                  max="100"
+                  className={config.numSimulations < 30 ? "border-red-500" : ""}
+                />
+                {config.numSimulations < 30 && (
+                  <p className="text-red-500 text-sm mt-1">Minimum 30 simulations requis</p>
+                )}
+              </div>
             </div>
-          </div>
+          )}
+
+          {simulationType === 'single' && (
+            <div className="p-4 bg-green-50 rounded-lg">
+              <p className="text-green-800 font-medium">Simulation unique sélectionnée</p>
+              <p className="text-green-700 text-sm mt-1">
+                Les 7 indicateurs seront calculés pour chaque année de 2025 à 2035
+              </p>
+            </div>
+          )}
           
           <Separator />
           
@@ -264,7 +327,10 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
         ) : (
           <>
             <Play className="w-5 h-5 mr-2" />
-            Lancer la Simulation ({selectedScenario?.name})
+            {simulationType === 'single' 
+              ? `Lancer la Simulation Unique (${selectedScenario?.name})`
+              : `Lancer la Simulation (${selectedScenario?.name})`
+            }
           </>
         )}
       </Button>

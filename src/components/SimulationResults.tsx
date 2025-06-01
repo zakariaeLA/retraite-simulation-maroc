@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -44,6 +43,48 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
 
   const years = [2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035];
   const keyYears = [2025, 2030, 2035];
+  const isSingleSimulation = data.multipleSimulations.length === 1;
+
+  // Tableau pour simulation unique - 7 indicateurs pour toutes les années
+  const renderSingleSimulationTable = () => (
+    <Card>
+      <CardHeader>
+        <CardTitle>Évolution des 7 Indicateurs - Simulation Unique (2025-2035)</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Année</TableHead>
+                <TableHead className="text-right">Employés</TableHead>
+                <TableHead className="text-right">Retraités</TableHead>
+                <TableHead className="text-right">Nouveaux Recrutés</TableHead>
+                <TableHead className="text-right">Nouveaux Retraités</TableHead>
+                <TableHead className="text-right">Cotisations (DH)</TableHead>
+                <TableHead className="text-right">Pensions (DH)</TableHead>
+                <TableHead className="text-right">Réserve (M DH)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.multipleSimulations[0].map((yearData, index) => (
+                <TableRow key={yearData.year} className={keyYears.includes(yearData.year) ? "bg-blue-50" : ""}>
+                  <TableCell className="font-medium">{yearData.year}</TableCell>
+                  <TableCell className="text-right">{yearData.totalEmployees.toLocaleString()}</TableCell>
+                  <TableCell className="text-right">{yearData.totalRetirees.toLocaleString()}</TableCell>
+                  <TableCell className="text-right">{yearData.newRecruits.toLocaleString()}</TableCell>
+                  <TableCell className="text-right">{yearData.newRetirees.toLocaleString()}</TableCell>
+                  <TableCell className="text-right">{yearData.totalContributions.toLocaleString()}</TableCell>
+                  <TableCell className="text-right">{yearData.totalPensions.toLocaleString()}</TableCell>
+                  <TableCell className="text-right">{yearData.reserve.toFixed(1)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
 
   // Tableau détaillé pour une année spécifique avec toutes les simulations
   const renderDetailedYearTable = (year: number) => {
@@ -207,19 +248,30 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ data, isLoading }
         </CardHeader>
         <CardContent>
           <p className="text-gray-600">
-            Résultats basés sur {data.multipleSimulations.length} simulations Monte Carlo.
+            {isSingleSimulation 
+              ? "Résultats basés sur une simulation unique."
+              : `Résultats basés sur ${data.multipleSimulations.length} simulations Monte Carlo.`
+            }
           </p>
         </CardContent>
       </Card>
 
-      {/* 1. Tableaux détaillés pour les années clés */}
-      {keyYears.map(year => renderDetailedYearTable(year))}
+      {isSingleSimulation ? (
+        /* Affichage pour simulation unique */
+        renderSingleSimulationTable()
+      ) : (
+        /* Affichage pour simulations multiples */
+        <>
+          {/* 1. Tableaux détaillés pour les années clés */}
+          {keyYears.map(year => renderDetailedYearTable(year))}
 
-      {/* 2. Tableau de la réserve sur toutes les années */}
-      {renderReserveTable()}
+          {/* 2. Tableau de la réserve sur toutes les années */}
+          {renderReserveTable()}
 
-      {/* 3. Intervalles de confiance avec écart */}
-      {renderConfidenceIntervalsTable()}
+          {/* 3. Intervalles de confiance avec écart */}
+          {renderConfidenceIntervalsTable()}
+        </>
+      )}
     </div>
   );
 };
