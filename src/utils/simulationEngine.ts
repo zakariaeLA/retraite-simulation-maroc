@@ -264,8 +264,8 @@ function simulerScenario(
       totalRetirees: Math.round(TotRet),
       newRecruits: NouvRec,
       newRetirees: NouvRet,
-      totalContributions: Math.round(TotCotis),
-      totalPensions: Math.round(TotPens),
+      totalContributions: Math.round(TotCotis/ 1000000),
+      totalPensions: Math.round(TotPens/ 1000000),
       reserve: Math.round(Reserve / 1000000) // En millions
     };
     resultatsAnnuels.push(resultatAnnee);

@@ -69,7 +69,7 @@ const MultiScenarioComparison: React.FC<MultiScenarioComparisonProps> = ({ data,
                   <TableCell className="font-medium">{year}</TableCell>
                   {data.map((scenario, scenarioIndex) => (
                     <TableCell key={scenarioIndex} className="text-right">
-                      {scenario.results[yearIndex].reserve.toFixed(1)}
+                      {scenario.results[yearIndex].reserve.toLocaleString()}
                     </TableCell>
                   ))}
                 </TableRow>

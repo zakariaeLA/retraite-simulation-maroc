@@ -51,9 +51,9 @@ const MultiScenarioCharts: React.FC<MultiScenarioChartsProps> = ({ data, isLoadi
         dataPoint[`reserve_s${scenarioIndex + 1}`] = yearData.reserve;
         dataPoint[`employees_s${scenarioIndex + 1}`] = yearData.totalEmployees;
         dataPoint[`retirees_s${scenarioIndex + 1}`] = yearData.totalRetirees;
-        dataPoint[`contributions_s${scenarioIndex + 1}`] = Math.round(yearData.totalContributions / 1000000);
-        dataPoint[`pensions_s${scenarioIndex + 1}`] = Math.round(yearData.totalPensions / 1000000);
-        dataPoint[`balance_s${scenarioIndex + 1}`] = Math.round((yearData.totalContributions - yearData.totalPensions) / 1000000);
+        dataPoint[`contributions_s${scenarioIndex + 1}`] = yearData.totalContributions ; // En millions
+        dataPoint[`pensions_s${scenarioIndex + 1}`] = yearData.totalPensions ; // En millions
+        dataPoint[`balance_s${scenarioIndex + 1}`] = yearData.totalContributions - yearData.totalPensions;
       }
     });
     

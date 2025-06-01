@@ -78,8 +78,8 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({
                 <TableHead className="text-right">TotRet</TableHead>
                 <TableHead className="text-right">NouvRec</TableHead>
                 <TableHead className="text-right">NouvRet</TableHead>
-                <TableHead className="text-right">TotCotis (DH)</TableHead>
-                <TableHead className="text-right">TotPens (DH)</TableHead>
+                <TableHead className="text-right">TotCotis (M DH)</TableHead>
+                <TableHead className="text-right">TotPens (M DH)</TableHead>
                 <TableHead className="text-right">Réserve (M DH)</TableHead>
               </TableRow>
             </TableHeader>
@@ -111,7 +111,7 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({
                     {yearData.totalPensions.toLocaleString()}
                   </TableCell>
                   <TableCell className="text-right">
-                    {yearData.reserve.toFixed(1)}
+                    {yearData.reserve.toLocaleString()}
                   </TableCell>
                 </TableRow>
               ))}
@@ -152,8 +152,8 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({
                   <TableHead className="text-right">TotRet</TableHead>
                   <TableHead className="text-right">NouvRec</TableHead>
                   <TableHead className="text-right">NouvRet</TableHead>
-                  <TableHead className="text-right">TotCotis (DH)</TableHead>
-                  <TableHead className="text-right">TotPens (DH)</TableHead>
+                  <TableHead className="text-right">TotCotis (M DH)</TableHead>
+                  <TableHead className="text-right">TotPens (M DH)</TableHead>
                   <TableHead className="text-right">Réserve (M DH)</TableHead>
                 </TableRow>
               </TableHeader>
@@ -184,7 +184,7 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({
                       {simulation[yearIndex].totalPensions.toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right">
-                      {simulation[yearIndex].reserve.toFixed(1)}
+                      {simulation[yearIndex].reserve.toLocaleString()}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -211,7 +211,7 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({
                     {data.results[yearIndex].totalPensions.toLocaleString()}
                   </TableCell>
                   <TableCell className="text-right">
-                    {data.results[yearIndex].reserve.toFixed(1)}
+                    {data.results[yearIndex].reserve.toLocaleString()}
                   </TableCell>
                 </TableRow>
               </TableBody>
@@ -297,7 +297,7 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({
                     </TableCell>
                     {simulation.map((yearData, yearIndex) => (
                       <TableCell key={yearIndex} className="text-right">
-                        {yearData.reserve.toFixed(1)}
+                        {yearData.reserve.toLocaleString()}
                       </TableCell>
                     ))}
                   </TableRow>
@@ -306,7 +306,7 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({
                   <TableCell>Moyenne</TableCell>
                   {data.results.map((yearData, yearIndex) => (
                     <TableCell key={yearIndex} className="text-right">
-                      {yearData.reserve.toFixed(1)}
+                      {yearData.reserve.toLocaleString()}
                     </TableCell>
                   ))}
                 </TableRow>
