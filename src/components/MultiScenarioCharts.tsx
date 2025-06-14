@@ -51,8 +51,8 @@ const MultiScenarioCharts: React.FC<MultiScenarioChartsProps> = ({ data, isLoadi
         dataPoint[`reserve_s${scenarioIndex + 1}`] = yearData.reserve;
         dataPoint[`employees_s${scenarioIndex + 1}`] = yearData.totalEmployees;
         dataPoint[`retirees_s${scenarioIndex + 1}`] = yearData.totalRetirees;
-        dataPoint[`contributions_s${scenarioIndex + 1}`] = yearData.totalContributions ; // En millions
-        dataPoint[`pensions_s${scenarioIndex + 1}`] = yearData.totalPensions ; // En millions
+        dataPoint[`contributions_s${scenarioIndex + 1}`] = yearData.totalContributions ; 
+        dataPoint[`pensions_s${scenarioIndex + 1}`] = yearData.totalPensions ; 
         dataPoint[`balance_s${scenarioIndex + 1}`] = yearData.totalContributions - yearData.totalPensions;
       }
     });
@@ -275,45 +275,7 @@ const MultiScenarioCharts: React.FC<MultiScenarioChartsProps> = ({ data, isLoadi
         </CardContent>
       </Card>
 
-      {/* Commentaires et interprétations */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Analyse et Interprétation des Résultats</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div>
-              <h4 className="font-semibold text-lg mb-2">🔍 Observations Principales :</h4>
-              <ul className="space-y-2 text-sm list-disc list-inside">
-                <li><strong>Scénario 1 (Base):</strong> Départ à 63 ans avec les paramètres actuels</li>
-                <li><strong>Scénario 2:</strong> Report de l'âge à 65 ans améliore la viabilité</li>
-                <li><strong>Scénario 3:</strong> Augmentation des cotisations renforce les recettes</li>
-                <li><strong>Scénario 4:</strong> Combinaison âge + cotisations + réduction pensions</li>
-              </ul>
-            </div>
-            
-            <div>
-              <h4 className="font-semibold text-lg mb-2">📊 Analyse Comparative :</h4>
-              <ul className="space-y-2 text-sm list-disc list-inside">
-                <li>L'évolution de la réserve montre l'impact des différentes mesures</li>
-                <li>Les scénarios avec âge de départ plus élevé maintiennent mieux l'équilibre</li>
-                <li>L'augmentation des cotisations améliore significativement les recettes</li>
-                <li>La combinaison de mesures (Scénario 4) offre la meilleure stabilité</li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-lg mb-2">💡 Recommandations :</h4>
-              <ul className="space-y-2 text-sm list-disc list-inside">
-                <li>Analyser en détail les intervalles de confiance pour évaluer les risques</li>
-                <li>Considérer l'acceptabilité sociale des différentes mesures</li>
-                <li>Évaluer l'impact économique des augmentations de cotisations</li>
-                <li>Étudier la faisabilité du report de l'âge de départ en retraite</li>
-              </ul>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      
     </div>
   );
 };

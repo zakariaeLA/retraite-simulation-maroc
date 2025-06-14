@@ -65,20 +65,18 @@ const ComparisonCharts: React.FC<ComparisonChartsProps> = ({
     reserve: year.reserve,
     employees: year.totalEmployees,
     retirees: year.totalRetirees,
-    contributions: Math.round(year.totalContributions / 1000000), // En millions
-    pensions: Math.round(year.totalPensions / 1000000), // En millions
+    contributions: year.totalContributions, 
+    pensions: year.totalPensions, 
     newRecruits: year.newRecruits,
     newRetirees: year.newRetirees,
-    balance: Math.round(
-      (year.totalContributions - year.totalPensions) / 1000000
-    ),
+    balance: year.totalContributions - year.totalPensions, 
   }));
 
-  // Données pour la variabilité (quelques simulations individuelles)
+  // Données pour la variabilité 
   const variabilityData = data.results.map((_, yearIndex) => {
     const yearReserves = data.multipleSimulations.map(
       (sim) => sim[yearIndex].reserve
-    ); // <-- plus de slice(0, 10)
+    ); 
     const mean = Math.round(
       yearReserves.reduce((a, b) => a + b, 0) / yearReserves.length
     );

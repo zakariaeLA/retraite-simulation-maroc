@@ -81,7 +81,7 @@ const MultiScenarioComparison: React.FC<MultiScenarioComparisonProps> = ({ data,
     </Card>
   );
 
-  // Nouveau tableau des intervalles de confiance avec années en lignes et scénarios en colonnes
+  // Tableau des intervalles de confiance avec années en lignes et scénarios en colonnes
   const renderConfidenceIntervalsTable = () => (
     <Card>
       <CardHeader>

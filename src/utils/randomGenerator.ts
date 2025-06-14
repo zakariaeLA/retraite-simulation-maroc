@@ -9,7 +9,6 @@ export class RandomGenerator {
     this.iz = seedZ;
   }
 
-  // Implementation exacte de la fonction alea du code Python
   random(): number {
     this.ix = 171 * (this.ix % 177) - 2 * Math.floor(this.ix / 177);
     this.iy = 172 * (this.iy % 176) - 35 * Math.floor(this.iy / 176);
@@ -28,7 +27,7 @@ export class RandomGenerator {
     const inter = (this.ix / 30269.0) + (this.iy / 30307.0) + (this.iz / 30323.0);
     const result = inter - Math.floor(inter);
     
-    return Math.round(result * 10000) / 10000; // Round to 4 decimal places like Python
+    return Math.round(result * 10000) / 10000; 
   }
 
   // Fonction pour choisir un intervalle selon les fréquences
@@ -45,7 +44,7 @@ export class RandomGenerator {
     return intervalles[intervalles.length - 1];
   }
 
-  // Generate random integer between min and max (inclusive)
+  // Generate random integer between min and max 
   randomInt(min: number, max: number): number {
     return Math.floor(this.random() * (max - min + 1)) + min;
   }

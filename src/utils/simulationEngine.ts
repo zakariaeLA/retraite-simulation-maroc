@@ -36,7 +36,6 @@ export function runSimulation(config: SimulationConfig): SimulationData {
   
   // Exécuter les simulations pour le scénario sélectionné
   for (let i = 0; i < config.numSimulations; i++) {
-    // Germes différents pour chaque simulation comme dans le code Python
     const germes = [
       config.seedX + i * 5,
       config.seedY + i * 5,
@@ -266,7 +265,7 @@ function simulerScenario(
       newRetirees: NouvRet,
       totalContributions: Math.round(TotCotis/ 1000000),
       totalPensions: Math.round(TotPens/ 1000000),
-      reserve: Math.round(Reserve / 1000000) // En millions
+      reserve: Math.round(Reserve / 1000000) 
     };
     resultatsAnnuels.push(resultatAnnee);
 

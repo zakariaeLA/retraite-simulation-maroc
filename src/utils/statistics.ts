@@ -10,14 +10,11 @@ export function calculateConfidenceInterval(data: number[], confidenceLevel: num
   const n = data.length;
   const mean = data.reduce((sum, value) => sum + value, 0) / n;
   
-  // Calculate standard deviation
   const variance = data.reduce((sum, value) => sum + Math.pow(value - mean, 2), 0) / (n - 1);
   const standardDeviation = Math.sqrt(variance);
   
-  // For 95% confidence interval, Z = 1.96
-  const zScore = 1.96; // Given in the requirements
+  const zScore = 1.96; 
   
-  // Calculate margin of error
   const marginOfError = zScore * (standardDeviation / Math.sqrt(n));
   
   return {

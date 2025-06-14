@@ -17,15 +17,12 @@ interface RetraiteData {
 
 export function calculateBonusContribution(salary: number): number {
   if (salary < 10000) {
-    // Utiliser les taux du scénario 1
     if (salary < 5000) return salary * 0.05 * 12;
     if (salary < 7000) return salary * 0.06 * 12;
     return salary * 0.08 * 12;
   } else {
-    // Fonction progressive pour salaires ≥ 10000, plafonnée à 20%
-    // const baseRate = 0.10; // 10% de base
-    // const progressiveRate = Math.min(0.20, baseRate + (salary - 10000) / 10000);
-    const x = (salary- 10000) / 10000; // Normalisation
+    
+    const x = (salary- 10000) / 10000; 
     const taux = 0.10 + 0.10 * (x / (1 + Math.abs(x)));
     const progressiveRate = Math.min(0.20, taux);
     return salary * progressiveRate * 12;
@@ -57,7 +54,7 @@ export function simulateBonusScenario(rng: RandomGenerator): YearlyIndicators[] 
       age: emp.age,
       salaire: emp.salaire,
       annee_travail: emp.annee_travail,
-      pension: ((emp.annee_travail * 2) / 100) * emp.salaire // 2% par année
+      pension: ((emp.annee_travail * 2) / 100) * emp.salaire 
     })));
     employes.push(...nouveaux);
     retraitesEnAttente = [];
@@ -73,7 +70,7 @@ export function simulateBonusScenario(rng: RandomGenerator): YearlyIndicators[] 
     // Calcul des cotisations avec la fonction bonus
     TotCotis = employes.reduce((sum, emp) => sum + calculateBonusContribution(emp.salaire), 0);
 
-    // Calcul des pensions (2% par année)
+    // Calcul des pensions 
     TotPens = retraites.reduce((sum, ret) => sum + ((ret.annee_travail * 2) / 100) * ret.salaire * 12, 0);
 
     // Mise à jour de la réserve
@@ -88,7 +85,7 @@ export function simulateBonusScenario(rng: RandomGenerator): YearlyIndicators[] 
       newRetirees: NouvRet,
       totalContributions: Math.round(TotCotis),
       totalPensions: Math.round(TotPens),
-      reserve: Math.round(Reserve / 1000000) // En millions
+      reserve: Math.round(Reserve / 1000000) 
     };
     resultatsAnnuels.push(resultatAnnee);
 
@@ -186,7 +183,7 @@ function genererRetraites(n: number, rng: RandomGenerator, ageRetraite: number):
     }
     
     const anneeTravail = ageRetraite - ageEmbauche;
-    const pension = ((anneeTravail * 2) / 100) * salaire; // 2% par année
+    const pension = ((anneeTravail * 2) / 100) * salaire;
     
     retraites.push({
       age,

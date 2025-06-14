@@ -111,7 +111,6 @@ const SimulationConfig: React.FC<SimulationConfigProps> = ({
         description: `${selectedScenario?.name} - ${simulationText} en cours...`,
       });
 
-      // Simulate processing time
       await new Promise(resolve => setTimeout(resolve, 2000));
       
       const results = runSimulation(config);
