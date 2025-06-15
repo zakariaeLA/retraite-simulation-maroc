@@ -1,14 +1,14 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { Play, Settings } from 'lucide-react';
+import { Play, Settings, AlertTriangle } from 'lucide-react';
 import { runSimulation } from '@/utils/simulationEngine';
 import { SimulationData, SimulationConfig } from '@/types/simulation';
 import { toast } from '@/components/ui/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface MultiScenarioSimulationProps {
   onSimulationComplete: (data: SimulationData[]) => void;
@@ -23,14 +23,51 @@ const MultiScenarioSimulation: React.FC<MultiScenarioSimulationProps> = ({
 }) => {
   const [config, setConfig] = useState<Omit<SimulationConfig, 'selectedScenario'>>({
     numSimulations: 40,
-    seedX: 6110,
-    seedY: 21620,
-    seedZ: 10630
+    seedX: 610,
+    seedY: 620,
+    seedZ: 630
   });
 
   const [progress, setProgress] = useState(0);
+  const [showErrorDialog, setShowErrorDialog] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const validateConfig = (): boolean => {
+    // Validation du nombre de simulations
+    if (config.numSimulations < 30) {
+      setErrorMessage('Le nombre de simulations doit être supérieur ou égal à 30 pour les simulations multiples.');
+      setShowErrorDialog(true);
+      return false;
+    }
+
+    // Validation des germes
+    if (config.seedX <= 0 || config.seedX > 30000) {
+      setErrorMessage('Le germe IX doit être strictement supérieur à 0 et inférieur ou égal à 30000.');
+      setShowErrorDialog(true);
+      return false;
+    }
+
+    if (config.seedY <= 0 || config.seedY > 30000) {
+      setErrorMessage('Le germe IY doit être strictement supérieur à 0 et inférieur ou égal à 30000.');
+      setShowErrorDialog(true);
+      return false;
+    }
+
+    if (config.seedZ <= 0 || config.seedZ > 30000) {
+      setErrorMessage('Le germe IZ doit être strictement supérieur à 0 et inférieur ou égal à 30000.');
+      setShowErrorDialog(true);
+      return false;
+    }
+
+    return true;
+  };
 
   const handleSimulation = async () => {
+    // Validation avant de lancer la simulation
+    if (!validateConfig()) {
+      return;
+    }
+
     onSimulationStart();
     setProgress(0);
     
@@ -80,43 +117,61 @@ const MultiScenarioSimulation: React.FC<MultiScenarioSimulationProps> = ({
       <CardContent className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="numSimulations">Nombre de simulations</Label>
+            <Label htmlFor="numSimulations">Nombre de simulations (≥ 30)</Label>
             <Input
               id="numSimulations"
               type="number"
               value={config.numSimulations}
               onChange={(e) => setConfig(prev => ({ ...prev, numSimulations: parseInt(e.target.value) || 40 }))}
-              min="1"
+              min="30"
               max="100"
               disabled={isSimulating}
+              className={config.numSimulations < 30 ? "border-red-500" : ""}
             />
+            {config.numSimulations < 30 && (
+              <p className="text-red-500 text-sm mt-1">Minimum 30 simulations requis</p>
+            )}
           </div>
           
           <div className="space-y-2">
-            <Label>Germes aléatoires</Label>
+            <Label>Germes aléatoires (1 - 30000)</Label>
             <div className="grid grid-cols-3 gap-2">
               <Input
                 type="number"
                 value={config.seedX}
-                onChange={(e) => setConfig(prev => ({ ...prev, seedX: parseInt(e.target.value) || 6110 }))}
+                onChange={(e) => setConfig(prev => ({ ...prev, seedX: parseInt(e.target.value) || 610 }))}
                 placeholder="Germe X"
                 disabled={isSimulating}
+                min="1"
+                max="30000"
+                className={config.seedX <= 0 || config.seedX > 30000 ? "border-red-500" : ""}
               />
               <Input
                 type="number"
                 value={config.seedY}
-                onChange={(e) => setConfig(prev => ({ ...prev, seedY: parseInt(e.target.value) || 21620 }))}
+                onChange={(e) => setConfig(prev => ({ ...prev, seedY: parseInt(e.target.value) || 620 }))}
                 placeholder="Germe Y"
                 disabled={isSimulating}
+                min="1"
+                max="30000"
+                className={config.seedY <= 0 || config.seedY > 30000 ? "border-red-500" : ""}
               />
               <Input
                 type="number"
                 value={config.seedZ}
-                onChange={(e) => setConfig(prev => ({ ...prev, seedZ: parseInt(e.target.value) || 10630 }))}
+                onChange={(e) => setConfig(prev => ({ ...prev, seedZ: parseInt(e.target.value) || 630 }))}
                 placeholder="Germe Z"
                 disabled={isSimulating}
+                min="1"
+                max="30000"
+                className={config.seedZ <= 0 || config.seedZ > 30000 ? "border-red-500" : ""}
               />
             </div>
+            {(config.seedX <= 0 || config.seedX > 30000 || 
+              config.seedY <= 0 || config.seedY > 30000 || 
+              config.seedZ <= 0 || config.seedZ > 30000) && (
+              <p className="text-red-500 text-sm mt-1">Les germes doivent être entre 1 et 30000</p>
+            )}
           </div>
         </div>
 
@@ -149,6 +204,24 @@ const MultiScenarioSimulation: React.FC<MultiScenarioSimulationProps> = ({
           <Play className="w-4 h-4 mr-2" />
           {isSimulating ? 'Simulation en cours...' : 'Lancer la simulation des 4 scénarios'}
         </Button>
+
+        {/* Dialog d'erreur de validation */}
+        <AlertDialog open={showErrorDialog} onOpenChange={setShowErrorDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-red-500" />
+                Erreur de Validation
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {errorMessage}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogAction onClick={() => setShowErrorDialog(false)}>
+              Compris
+            </AlertDialogAction>
+          </AlertDialogContent>
+        </AlertDialog>
       </CardContent>
     </Card>
   );
