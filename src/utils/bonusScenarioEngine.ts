@@ -197,7 +197,7 @@ function genererRetraites(n: number, rng: RandomGenerator, ageRetraite: number):
 }
 
 function genererNouveauxRecrutes(rng: RandomGenerator): { nouveaux: EmployeData[], count: number } {
-  const n = Math.round(250 + (400 - 250) * rng.random());
+  const n = Math.round(50 + (200 - 50) * rng.random());
   const nouveaux: EmployeData[] = [];
   
   for (let i = 0; i < n; i++) {

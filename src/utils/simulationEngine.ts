@@ -192,7 +192,7 @@ function calculerPension(ret: RetraiteData, coefficient: number): number {
 }
 
 function genererNouveauxRecrutes(rng: RandomGenerator): { nouveaux: EmployeData[], count: number } {
-  const n = Math.round(250 + (400 - 250) * rng.random());
+  const n = Math.round(50 + (200 - 50) * rng.random());
   const nouveaux: EmployeData[] = [];
   
   for (let i = 0; i < n; i++) {
@@ -223,7 +223,7 @@ function simulerScenario(
   let NouvRec = 0;
   let NouvRet = 0;
 
-  for (let annee = 2025; annee <= 2035; annee++) {
+  for (let annee = 2025; annee <= 2040; annee++) {
     TotEmp += NouvRec - NouvRet;
     TotRet += NouvRet;
     let TotPens = 0;
